@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SRC_DIR="${1:?src dir required}"
-OBJ_DIR="${2:?obj dir required}"
-MOZCONFIG_PATH="${3:?mozconfig path required}"
+SRC_DIR="$(realpath "${1:?src dir required}")"
+OBJ_DIR="$(realpath "${2:?obj dir required}")"
+MOZCONFIG_PATH="$(realpath "${3:?mozconfig path required}")"
 SLICE_SECONDS="${4:-16200}"  # 4.5 hours default (< 6h runner limit)
 
-export MOZCONFIG="$(realpath "$MOZCONFIG_PATH")"
+export MOZCONFIG="$MOZCONFIG_PATH"
 export MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE=pip
 export CARGO_INCREMENTAL=0
 
@@ -24,58 +24,65 @@ if [ ! -f "${OBJ_DIR}/.export_done" ]; then
   touch "${OBJ_DIR}/.export_done"
 fi
 
-# Collect all compile prerequisites BEFORE toolkit/library/build/target (libxul.so ThinLTO link)
-TARGETS="$(python3 - "$OBJ_DIR" <<'PYEOF'
+# Inject idempotent birdie_prelink target into ${OBJ_DIR}/root.mk to build all
+# pre_compile_targets and compile_targets EXCEPT libxul.so (toolkit/library/build/target)
+# and anything that transitively depends on it, so the final ThinLTO link stays isolated.
+if ! grep -q '^birdie_prelink:' "${OBJ_DIR}/root.mk"; then
+  python3 - "${OBJ_DIR}/root.mk" <<'PYEOF'
 import pathlib, re, sys
-obj = pathlib.Path(sys.argv[1])
-root_mk = obj / "root.mk"
-if not root_mk.exists():
-    sys.exit(0)
-text = root_mk.read_text(encoding="utf-8", errors="replace")
-text = re.sub(r"\\\n\s*", " ", text)
-deps = []
-for line in text.splitlines():
-    if re.match(r"^(?:toolkit/library/build/target|recurse_compile)\s*:", line):
-        _, rhs = line.split(":", 1)
-        for tok in rhs.split():
-            if tok == "toolkit/library/build/target" or tok.startswith("$"):
-                continue
-            if tok not in deps:
-                deps.append(tok)
-deps = [t for t in deps if not t.endswith("toolkit/library/build/target") and "syms" not in t and "browser/app/" not in t]
-print(" ".join(deps))
-PYEOF
-)"
 
-if [ -z "$TARGETS" ]; then
-  echo "Checking Makefile database for pre-link compile targets..."
-  TARGETS="$(make -C "$OBJ_DIR" -np -f Makefile 2>/dev/null | python3 -c '
-import sys
-for line in sys.stdin.read().splitlines():
-    if line.startswith("recurse_compile:"):
-        rhs = line.split(":", 1)[1].split()
-        out = [t for t in rhs if "toolkit/library/build/" not in t and "browser/app/" not in t]
-        if out:
-            print(" ".join(out))
-            break
-')"
+root_mk = pathlib.Path(sys.argv[1])
+raw = root_mk.read_text(encoding="utf-8", errors="replace")
+joined = re.sub(r"\\\n\s*", " ", raw)
+
+rev_deps: dict[str, set[str]] = {}
+for line in joined.splitlines():
+    s = line.strip()
+    if not s or s.startswith("#") or ":" not in s or "=" in s.split(":", 1)[0]:
+        continue
+    lhs, rhs = s.split(":", 1)
+    if rhs.startswith("="):
+        continue
+    targets = [t for t in lhs.split() if t and not t.startswith("$") and t != ".PHONY"]
+    deps = [d for d in rhs.split() if d and not d.startswith("$") and d != "|"]
+    for t in targets:
+        for d in deps:
+            rev_deps.setdefault(d, set()).add(t)
+
+seeds = {
+    "toolkit/library/build/target",
+    "toolkit/library/build/syms",
+    "browser/app/target",
+    "ipc/app/target",
+}
+excluded = set(seeds)
+stack = list(seeds)
+while stack:
+    cur = stack.pop()
+    for parent in rev_deps.get(cur, ()):
+        if parent not in excluded and not parent.startswith("recurse_"):
+            excluded.add(parent)
+            stack.append(parent)
+
+excluded_list = sorted(excluded)
+print(f"Excluding {len(excluded_list)} link/post-link target(s) from birdie_prelink: {excluded_list[:20]}")
+
+rule = (
+    "\n# BirdieBrowser pre-link target (excludes libxul.so ThinLTO link)\n"
+    ".PHONY: birdie_prelink\n"
+    "birdie_prelink: export NO_RECURSE_MAKELEVEL=1\n"
+    f"birdie_prelink: $(pre_compile_targets) $(filter-out {' '.join(excluded_list)},$(compile_targets))\n"
+)
+root_mk.write_text(raw + rule, encoding="utf-8")
+PYEOF
 fi
 
 JOBS="$(nproc)"
 echo "=== Time-boxed compile slice: timeout=${SLICE_SECONDS}s, jobs=${JOBS} ==="
 T0="$(date +%s)"
 set +e
-if [ -n "$TARGETS" ]; then
-  TARGET_COUNT="$(echo "$TARGETS" | wc -w)"
-  echo "Building ${TARGET_COUNT} pre-link compile targets (excluding libxul.so ThinLTO link)."
-  # shellcheck disable=SC2086
-  timeout --signal=INT "${SLICE_SECONDS}" make -C "$OBJ_DIR" -j"${JOBS}" $TARGETS
-  RC=$?
-else
-  echo "WARNING: could not isolate pre-link targets; falling back to time-boxed ./mach build compile"
-  timeout --signal=INT "${SLICE_SECONDS}" ./mach build compile
-  RC=$?
-fi
+timeout --signal=INT "${SLICE_SECONDS}" ./mach build -j"${JOBS}" birdie_prelink
+RC=$?
 set -e
 ELAPSED="$(( $(date +%s) - T0 ))"
 echo "Slice finished in ${ELAPSED}s with rc=${RC}"

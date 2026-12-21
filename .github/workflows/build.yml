@@ -133,6 +133,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          rm -rf build/toolchains
+          sudo swapoff -a || true
+          sudo rm -f /swapfile /mnt/swapfile
           python3 scripts/ci_state.py upload \
             --tag "${{ needs.prep.outputs.state_tag }}" \
             --prefix state \
@@ -176,6 +179,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          rm -rf build/toolchains
+          sudo swapoff -a || true
+          sudo rm -f /swapfile /mnt/swapfile
           python3 scripts/ci_state.py upload \
             --tag "${{ needs.prep.outputs.state_tag }}" \
             --prefix state \
@@ -219,6 +225,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          rm -rf build/toolchains
+          sudo swapoff -a || true
+          sudo rm -f /swapfile /mnt/swapfile
           python3 scripts/ci_state.py upload \
             --tag "${{ needs.prep.outputs.state_tag }}" \
             --prefix state \

@@ -58,8 +58,11 @@ def main() -> int:
 
     dist_dir = objdir / "dist"
     archives = sorted(
-        list(dist_dir.glob("birdiebrowser-*.linux-x86_64.tar.*"))
-        + list(dist_dir.glob("firefox-*.linux-x86_64.tar.*"))
+        p for p in (
+            list(dist_dir.glob("birdiebrowser-*.linux-x86_64.tar.*"))
+            + list(dist_dir.glob("firefox-*.linux-x86_64.tar.*"))
+        )
+        if p.name.endswith((".tar.xz", ".tar.bz2", ".tar.gz"))
     )
     stage = out_dir / "_stage"
     if stage.exists():
