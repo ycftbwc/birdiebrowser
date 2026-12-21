@@ -119,7 +119,6 @@ def main() -> int:
         f'export NODEJS="{node}"',
         f'export PKG_CONFIG="{pkgconf}"',
         f'export PATH="{":".join(path_dirs)}:$PATH"',
-        f'export MOZ_FETCHES_DIR="{tc}"',
         "",
         f"# LTO / PGO (fallback rung {args.rung})",
         *lto_lines,
