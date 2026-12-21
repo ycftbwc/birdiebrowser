@@ -1,0 +1,12 @@
+Mozilla Public License Version 2.0
+==================================
+
+BirdieBrowser's own build scripts, configuration files, and original patches
+are licensed under the Mozilla Public License, v. 2.0 (MPL-2.0).
+
+You can obtain a copy of the MPL-2.0 at:
+https://mozilla.org/MPL/2.0/
+
+Individual upstream patches and bundled third-party components retain their
+original licenses as recorded in patches/manifest.json and
+THIRD_PARTY_LICENSES.md.

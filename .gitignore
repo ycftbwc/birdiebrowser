@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.tmp
+build/
+out/
+obj-*/
+firefox-*/
+toolchains/
+dist/
+*.tar.xz
+*.tar.zst
+*.tar.gz
+*.xpi
+*.sha256
+.mozconfig
