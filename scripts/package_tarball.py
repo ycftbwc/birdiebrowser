@@ -51,7 +51,7 @@ def main() -> int:
 
     env = os.environ.copy()
     env["MOZCONFIG"] = str(pathlib.Path(args.mozconfig).resolve())
-    env["MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE"] = "system"
+    env["MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE"] = "pip"
 
     print("=== Running mach package ===")
     subprocess.run(["./mach", "package"], cwd=src, env=env, check=True)

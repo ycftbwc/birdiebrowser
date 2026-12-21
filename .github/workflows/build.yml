@@ -74,7 +74,7 @@ jobs:
           (
             cd build/src
             export MOZCONFIG="${GITHUB_WORKSPACE}/build/mozconfig"
-            export MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE=system
+            export MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE=pip
             ./mach configure
           )
 
@@ -255,7 +255,7 @@ jobs:
           set -o pipefail
           cd build/src
           export MOZCONFIG="${GITHUB_WORKSPACE}/build/mozconfig"
-          export MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE=system
+          export MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE=pip
           export CARGO_INCREMENTAL=0
           /usr/bin/time -v ./mach build 2>&1 | tee /tmp/link.log
           grep -E "Elapsed \(wall clock\)|Maximum resident set size" /tmp/link.log || true

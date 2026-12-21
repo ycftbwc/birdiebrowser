@@ -7,7 +7,7 @@ MOZCONFIG_PATH="${3:?mozconfig path required}"
 SLICE_SECONDS="${4:-16200}"  # 4.5 hours default (< 6h runner limit)
 
 export MOZCONFIG="$(realpath "$MOZCONFIG_PATH")"
-export MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE=system
+export MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE=pip
 export CARGO_INCREMENTAL=0
 
 DONE_FLAG="${OBJ_DIR}/.compile_done"

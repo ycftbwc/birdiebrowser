@@ -81,7 +81,7 @@ def main() -> int:
         "cbindgen": ["cbindgen/cbindgen"],
         "nasm": ["nasm/nasm"],
         "pkgconf": ["pkgconf/pkgconf", "pkgconf/bin/pkgconf", "pkgconf/pkg-config"],
-        "terser": ["terser/bin/terser", "terser/terser"],
+        "terser": ["terser/node_modules/.bin/terser", "terser/bin/terser", "terser/terser"],
         "profdata": ["merged.profdata"],
         "jarlog": ["en-US.log"],
         "sysroot": ["sysroot-x86_64-linux-gnu/usr/include/stdlib.h"],
