@@ -1,0 +1,66 @@
+# BirdieBrowser shared mozconfig template (Firefox 162.0.1, Linux x86_64)
+# Rendered with toolchain paths and ISA/rung flags by scripts/write_mozconfig.py.
+
+ac_add_options --enable-application=browser
+ac_add_options --target=x86_64-pc-linux-gnu
+ac_add_options --enable-default-toolkit=cairo-gtk3-x11-wayland
+ac_add_options --disable-bootstrap
+
+# Official release baseline (without MOZ_AUTOMATION so LTO never upgrades to full LTO)
+ac_add_options --enable-release
+ac_add_options --enable-update-channel=release
+export MOZILLA_OFFICIAL=1
+export MOZ_INCLUDE_SOURCE_INFO=0
+
+# Branding & identity (text-only branding patch on browser/branding/unofficial)
+ac_add_options --with-app-name=birdiebrowser
+ac_add_options --with-app-basename=BirdieBrowser
+ac_add_options --with-branding=browser/branding/unofficial
+ac_add_options --with-distribution-id=org.birdiebrowser
+
+# Build hygiene & minimal footprint
+ac_add_options --disable-debug
+ac_add_options --disable-debug-symbols
+ac_add_options --disable-debug-js-modules
+ac_add_options --disable-tests
+ac_add_options --disable-cargo-incremental
+ac_add_options --enable-strip
+ac_add_options --enable-install-strip
+
+# Allocator, linker, Rust SIMD, sandbox, media
+ac_add_options --enable-jemalloc
+ac_add_options --enable-rust-simd
+ac_add_options --enable-linker=lld
+ac_add_options --enable-sandbox
+ac_add_options --enable-pulseaudio
+ac_add_options --enable-alsa
+ac_add_options --enable-av1
+ac_add_options --enable-jxl
+
+# Performance > Security > Privacy (see DECISIONS.md for Bugzilla/USENIX citations)
+ac_add_options --disable-hardening
+ac_add_options --disable-stl-hardening
+ac_add_options --without-wasm-sandboxed-libraries
+
+# Debloat & user preferences (no WebRTC, no ML/ONNX runtime, no crashreporter, no updater, no telemetry)
+ac_add_options --without-onnx-runtime
+ac_add_options --disable-webrtc
+ac_add_options --disable-crashreporter
+ac_add_options --disable-updater
+ac_add_options --disable-default-browser-agent
+ac_add_options --disable-parental-controls
+ac_add_options --disable-necko-wifi
+ac_add_options --disable-webspeech
+ac_add_options --disable-synth-speechd
+ac_add_options --disable-geckodriver
+
+mk_add_options AUTOCLOBBER=1
+mk_add_options MOZ_CRASHREPORTER=0
+mk_add_options MOZ_DATA_REPORTING=0
+mk_add_options MOZ_SERVICES_HEALTHREPORT=0
+mk_add_options MOZ_TELEMETRY_REPORTING=
+export MOZ_CRASHREPORTER=0
+export MOZ_DATA_REPORTING=0
+export MOZ_SERVICES_HEALTHREPORT=0
+export MOZ_TELEMETRY_REPORTING=
+export MOZ_REQUIRE_SIGNING=
