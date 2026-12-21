@@ -1,0 +1,360 @@
+name: Build BirdieBrowser
+
+on:
+  workflow_dispatch:
+    inputs:
+      isa:
+        description: "Target x86_64 microarchitecture"
+        type: choice
+        options:
+          - x86-64-v2
+          - x86-64-v3
+        default: x86-64-v2
+      fallback_rung:
+        description: "0=cross-ThinLTO+PGO(jobs=4,limit=50), 1=jobs=1/limit=10, 2=C++-ThinLTO+PGO, 3=PGO-only"
+        type: choice
+        options: ["0", "1", "2", "3"]
+        default: "0"
+      publish_release:
+        description: "Publish GitHub Release tarball when build succeeds"
+        type: boolean
+        default: true
+      resume_state_tag:
+        description: "Optional existing draft release tag (ci-state-<id>) to skip prep/compile"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  prep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      state_tag: ${{ steps.meta.outputs.state_tag }}
+      skip_prep: ${{ steps.meta.outputs.skip_prep }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine state tag
+        id: meta
+        run: |
+          if [ -n "${{ inputs.resume_state_tag }}" ]; then
+            echo "state_tag=${{ inputs.resume_state_tag }}" >> "$GITHUB_OUTPUT"
+            echo "skip_prep=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "state_tag=ci-state-${{ github.run_id }}" >> "$GITHUB_OUTPUT"
+            echo "skip_prep=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Free disk space
+        if: steps.meta.outputs.skip_prep == 'false'
+        run: bash scripts/ci_cleanup.sh 0
+
+      - name: Install build deps
+        if: steps.meta.outputs.skip_prep == 'false'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xz-utils zstd patch gawk m4 make unzip zip python3 python3-venv python3-pip pkg-config libgtk-3-dev libdbus-glib-1-dev libxt-dev libpulse-dev libasound2-dev libdrm-dev libx11-xcb-dev libpci-dev libegl1-mesa-dev libgbm-dev libatk1.0-0 libatk-bridge2.0-0 libcups2 libpango-1.0-0 libcairo2 libatspi2.0-0 libnss3 libnspr4
+
+      - name: Fetch source, apply patches, fetch toolchains, configure
+        if: steps.meta.outputs.skip_prep == 'false'
+        run: |
+          python3 scripts/validate_patches.py
+          python3 scripts/fetch_source.py --dest build/src --cache-dir build/downloads
+          python3 scripts/apply_patches.py --src build/src
+          python3 scripts/fetch_toolchains.py --dest build/toolchains --minimal
+          python3 scripts/write_mozconfig.py \
+            --isa "${{ inputs.isa }}" \
+            --rung "${{ inputs.fallback_rung }}" \
+            --toolchain-dir build/toolchains \
+            --objdir build/obj \
+            --out build/mozconfig
+          (
+            cd build/src
+            export MOZCONFIG="${GITHUB_WORKSPACE}/build/mozconfig"
+            export MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE=system
+            ./mach configure
+          )
+
+      - name: Upload prepared source + objdir state
+        if: steps.meta.outputs.skip_prep == 'false'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/ci_state.py upload \
+            --tag "${{ steps.meta.outputs.state_tag }}" \
+            --prefix state \
+            --root build \
+            --paths src obj mozconfig
+
+  compile_01:
+    needs: prep
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    outputs:
+      compile_done: ${{ steps.comp.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk and add swap
+        run: bash scripts/ci_cleanup.sh 8
+      - name: Install build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xz-utils zstd patch gawk m4 make unzip zip python3 python3-venv python3-pip pkg-config libgtk-3-dev libdbus-glib-1-dev libxt-dev libpulse-dev libasound2-dev libdrm-dev libx11-xcb-dev libpci-dev libegl1-mesa-dev libgbm-dev libatk1.0-0 libatk-bridge2.0-0 libcups2 libpango-1.0-0 libcairo2 libatspi2.0-0 libnss3 libnspr4
+      - name: Fetch toolchains and restore state
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/fetch_toolchains.py --dest build/toolchains --minimal
+          python3 scripts/ci_state.py download \
+            --tag "${{ needs.prep.outputs.state_tag }}" \
+            --prefix state \
+            --root build
+      - name: Run compile slice 1
+        id: comp
+        run: |
+          bash scripts/ci_compile.sh build/src build/obj build/mozconfig 16200
+          if [ -f build/obj/.compile_done ]; then
+            echo "done=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "done=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Upload updated build state
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/ci_state.py upload \
+            --tag "${{ needs.prep.outputs.state_tag }}" \
+            --prefix state \
+            --root build \
+            --paths src obj mozconfig
+
+  compile_02:
+    needs: [prep, compile_01]
+    if: needs.compile_01.outputs.compile_done != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    outputs:
+      compile_done: ${{ steps.comp.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk and add swap
+        run: bash scripts/ci_cleanup.sh 8
+      - name: Install build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xz-utils zstd patch gawk m4 make unzip zip python3 python3-venv python3-pip pkg-config libgtk-3-dev libdbus-glib-1-dev libxt-dev libpulse-dev libasound2-dev libdrm-dev libx11-xcb-dev libpci-dev libegl1-mesa-dev libgbm-dev libatk1.0-0 libatk-bridge2.0-0 libcups2 libpango-1.0-0 libcairo2 libatspi2.0-0 libnss3 libnspr4
+      - name: Fetch toolchains and restore state
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/fetch_toolchains.py --dest build/toolchains --minimal
+          python3 scripts/ci_state.py download \
+            --tag "${{ needs.prep.outputs.state_tag }}" \
+            --prefix state \
+            --root build
+      - name: Run compile slice 2
+        id: comp
+        run: |
+          bash scripts/ci_compile.sh build/src build/obj build/mozconfig 16200
+          if [ -f build/obj/.compile_done ]; then
+            echo "done=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "done=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Upload updated build state
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/ci_state.py upload \
+            --tag "${{ needs.prep.outputs.state_tag }}" \
+            --prefix state \
+            --root build \
+            --paths src obj mozconfig
+
+  compile_03:
+    needs: [prep, compile_01, compile_02]
+    if: always() && needs.prep.result == 'success' && needs.compile_01.result == 'success' && needs.compile_01.outputs.compile_done != 'true' && needs.compile_02.result == 'success' && needs.compile_02.outputs.compile_done != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    outputs:
+      compile_done: ${{ steps.comp.outputs.done }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk and add swap
+        run: bash scripts/ci_cleanup.sh 8
+      - name: Install build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xz-utils zstd patch gawk m4 make unzip zip python3 python3-venv python3-pip pkg-config libgtk-3-dev libdbus-glib-1-dev libxt-dev libpulse-dev libasound2-dev libdrm-dev libx11-xcb-dev libpci-dev libegl1-mesa-dev libgbm-dev libatk1.0-0 libatk-bridge2.0-0 libcups2 libpango-1.0-0 libcairo2 libatspi2.0-0 libnss3 libnspr4
+      - name: Fetch toolchains and restore state
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/fetch_toolchains.py --dest build/toolchains --minimal
+          python3 scripts/ci_state.py download \
+            --tag "${{ needs.prep.outputs.state_tag }}" \
+            --prefix state \
+            --root build
+      - name: Run compile slice 3
+        id: comp
+        run: |
+          bash scripts/ci_compile.sh build/src build/obj build/mozconfig 16200
+          if [ -f build/obj/.compile_done ]; then
+            echo "done=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "done=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Upload updated build state
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/ci_state.py upload \
+            --tag "${{ needs.prep.outputs.state_tag }}" \
+            --prefix state \
+            --root build \
+            --paths src obj mozconfig
+
+  link:
+    needs: [prep, compile_01, compile_02, compile_03]
+    if: always() && needs.prep.result == 'success' && (needs.compile_01.outputs.compile_done == 'true' || needs.compile_02.outputs.compile_done == 'true' || needs.compile_03.outputs.compile_done == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk and provision swap for ThinLTO link
+        run: |
+          SWAP_GB=16
+          if [ "${{ inputs.fallback_rung }}" = "1" ]; then SWAP_GB=20; fi
+          bash scripts/ci_cleanup.sh "${SWAP_GB}"
+      - name: Install build and smoke-test deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xz-utils zstd patch gawk m4 make unzip zip python3 python3-venv python3-pip pkg-config libgtk-3-dev libdbus-glib-1-dev libxt-dev libpulse-dev libasound2-dev libdrm-dev libx11-xcb-dev libpci-dev libegl1-mesa-dev libgbm-dev libatk1.0-0 libatk-bridge2.0-0 libcups2 libpango-1.0-0 libcairo2 libatspi2.0-0 libnss3 libnspr4 time xvfb
+      - name: Fetch toolchains and restore state
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 scripts/fetch_toolchains.py --dest build/toolchains --minimal
+          python3 scripts/ci_state.py download \
+            --tag "${{ needs.prep.outputs.state_tag }}" \
+            --prefix state \
+            --root build
+      - name: Isolated ThinLTO link + misc/libs/tools build
+        run: |
+          set -o pipefail
+          cd build/src
+          export MOZCONFIG="${GITHUB_WORKSPACE}/build/mozconfig"
+          export MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE=system
+          export CARGO_INCREMENTAL=0
+          /usr/bin/time -v ./mach build 2>&1 | tee /tmp/link.log
+          grep -E "Elapsed \(wall clock\)|Maximum resident set size" /tmp/link.log || true
+      - name: Package BirdieBrowser tarball with uBlock Origin
+        run: |
+          python3 scripts/package_tarball.py \
+            --src build/src \
+            --objdir build/obj \
+            --mozconfig build/mozconfig \
+            --isa "${{ inputs.isa }}" \
+            --out-dir dist
+      - name: Headless smoke test
+        run: |
+          mkdir -p /tmp/smoke
+          tar -xf dist/*.tar.xz -C /tmp/smoke
+          BIN="/tmp/smoke/birdiebrowser/birdiebrowser"
+          [ -x "$BIN" ] || BIN="/tmp/smoke/birdiebrowser/firefox"
+          "$BIN" --version
+          PROF="$(mktemp -d)"
+          timeout 30 "$BIN" --headless -profile "$PROF" -screenshot /tmp/smoke.png https://example.com || true
+          ls -lh /tmp/smoke/birdiebrowser/distribution/extensions/uBlock0@raymondhill.net.xpi
+          ls -lh /tmp/smoke/birdiebrowser/birdie.cfg /tmp/smoke/birdiebrowser/distribution/policies.json
+          rm -rf "$PROF" /tmp/smoke
+      - name: Upload built tarball artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: birdiebrowser-${{ inputs.isa }}
+          path: dist/*
+          retention-days: 14
+      - name: Write job summary
+        if: always()
+        run: |
+          echo "### BirdieBrowser Link & Package Summary (${{ inputs.isa }}, rung ${{ inputs.fallback_rung }})" >> "$GITHUB_STEP_SUMMARY"
+          grep -E "Elapsed \(wall clock\)|Maximum resident set size" /tmp/link.log >> "$GITHUB_STEP_SUMMARY" || true
+          ls -lh dist/* >> "$GITHUB_STEP_SUMMARY" || true
+
+  release:
+    needs: [prep, link]
+    if: success() && inputs.publish_release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: birdiebrowser-${{ inputs.isa }}
+          path: dist
+      - name: Publish GitHub Release asset
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, urllib.request, urllib.error
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GITHUB_TOKEN"]
+          ver = pathlib.Path("FIREFOX_VERSION").read_text().strip()
+          rev = pathlib.Path("REVISION").read_text().strip()
+          isa = "${{ inputs.isa }}"
+          rung = "${{ inputs.fallback_rung }}"
+          tag = f"v{ver}-r{rev}" + ("" if isa == "x86-64-v2" else f"-{isa}")
+
+          def req(method, url, body=None, ctype="application/json", raw=False):
+              r = urllib.request.Request(
+                  url,
+                  data=body,
+                  method=method,
+                  headers={
+                      "Authorization": f"Bearer {token}",
+                      "Accept": "application/vnd.github+json",
+                      "Content-Type": ctype,
+                      "User-Agent": "birdiebrowser-release/1.0",
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(r, timeout=300) as resp:
+                      b = resp.read()
+                      return resp.status, (b if raw else json.loads(b or b"{}"))
+              except urllib.error.HTTPError as e:
+                  return e.code, json.loads(e.read().decode("utf-8", "replace") or "{}")
+
+          st, rel = req("GET", f"https://api.github.com/repos/{repo}/releases/tags/{tag}")
+          if st != 200:
+              st, rel = req(
+                  "POST",
+                  f"https://api.github.com/repos/{repo}/releases",
+                  json.dumps({
+                      "tag_name": tag,
+                      "name": f"BirdieBrowser {ver}-r{rev} ({isa})",
+                      "body": f"Performance-first soft fork of Firefox {ver} (`{isa}`, fallback rung `{rung}`). Includes bundled uBlock Origin 1.78.0.",
+                      "draft": False,
+                      "prerelease": False,
+                  }).encode(),
+              )
+              assert st in (200, 201), f"Create release failed: {st} {rel}"
+
+          upload_base = rel["upload_url"].split("{", 1)[0]
+          existing = {a["name"]: a["url"] for a in rel.get("assets", [])}
+          for path in sorted(pathlib.Path("dist").iterdir()):
+              if path.name in existing:
+                  req("DELETE", existing[path.name])
+              with open(path, "rb") as f:
+                  st2, res2 = req("POST", f"{upload_base}?name={path.name}", f, "application/octet-stream")
+              assert st2 in (200, 201), f"Upload {path.name} failed: {st2} {res2}"
+              print(f"Published {path.name} ({path.stat().st_size / 1048576:.1f} MiB)")
+          PY
+      - name: Clean up temporary draft state release on full success
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/ci_state.py delete --tag "${{ needs.prep.outputs.state_tag }}"

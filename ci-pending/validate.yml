@@ -1,0 +1,60 @@
+name: Validate Patches & Configure
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Offline patch manifest and script lint
+        run: |
+          python3 scripts/validate_patches.py
+          python3 -m py_compile scripts/*.py
+          bash -n scripts/*.sh package/birdiebrowser.sh
+
+      - name: Free runner disk space
+        run: bash scripts/ci_cleanup.sh 0
+
+      - name: Install host build tools and dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xz-utils zstd patch gawk m4 make unzip zip python3 python3-venv python3-pip pkg-config libgtk-3-dev libdbus-glib-1-dev libxt-dev libpulse-dev libasound2-dev libdrm-dev libx11-xcb-dev libpci-dev libegl1-mesa-dev libgbm-dev libatk1.0-0 libatk-bridge2.0-0 libcups2 libpango-1.0-0 libcairo2 libatspi2.0-0 libnss3 libnspr4
+
+      - name: Fetch and verify Firefox source tarball
+        run: python3 scripts/fetch_source.py --dest build/src --cache-dir build/downloads
+
+      - name: Apply full patch series (fuzz=0)
+        run: python3 scripts/apply_patches.py --src build/src
+
+      - name: Fetch pinned Mozilla Taskcluster toolchains and PGO profdata
+        run: python3 scripts/fetch_toolchains.py --dest build/toolchains --minimal
+
+      - name: Run mach configure for x86-64-v2 and x86-64-v3
+        run: |
+          for ISA in x86-64-v2 x86-64-v3; do
+            echo "=== Configuring ${ISA} ==="
+            python3 scripts/write_mozconfig.py \
+              --isa "${ISA}" \
+              --rung 0 \
+              --toolchain-dir build/toolchains \
+              --objdir "build/obj-${ISA}" \
+              --out "build/mozconfig-${ISA}"
+            (
+              cd build/src
+              export MOZCONFIG="${GITHUB_WORKSPACE}/build/mozconfig-${ISA}"
+              export MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE=system
+              ./mach configure
+            )
+            echo "=== Key generated config checks (${ISA}) ==="
+            grep -E "MOZ_LTO|MOZ_PGO|MOZ_PROFILE_USE|MOZ_WEBRTC|MOZ_WASM_SANDBOXING|MOZ_DATA_REPORTING|MOZ_TELEMETRY|MOZ_NORMANDY|MOZ_APP_NAME|MOZ_APP_BASENAME" "build/obj-${ISA}/config.status" || true
+          done

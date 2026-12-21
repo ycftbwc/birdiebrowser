@@ -1,0 +1,91 @@
+name: Upstream Firefox Check
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for newer Firefox stable release
+        id: ver
+        run: |
+          INFO="$(python3 scripts/update_upstream.py)"
+          echo "$INFO"
+          echo "current=$(echo "$INFO" | python3 -c 'import sys,json;print(json.load(sys.stdin)["current"])')" >> "$GITHUB_OUTPUT"
+          echo "latest=$(echo "$INFO" | python3 -c 'import sys,json;print(json.load(sys.stdin)["latest"])')" >> "$GITHUB_OUTPUT"
+          echo "update_available=$(echo "$INFO" | python3 -c 'import sys,json;print(str(json.load(sys.stdin)["update_available"]).lower())')" >> "$GITHUB_OUTPUT"
+
+      - name: Free disk space
+        if: steps.ver.outputs.update_available == 'true'
+        run: bash scripts/ci_cleanup.sh 0
+
+      - name: Fetch new Firefox source tarball and test patch series
+        if: steps.ver.outputs.update_available == 'true'
+        id: test_apply
+        continue-on-error: true
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends xz-utils patch
+          python3 scripts/fetch_source.py --version "${{ steps.ver.outputs.latest }}" --dest build/src --cache-dir build/downloads
+          set +e
+          python3 scripts/apply_patches.py --src build/src --continue-on-error --failures-out /tmp/patch_failures.json
+          RC=$?
+          set -e
+          echo "patch_rc=${RC}" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update issue listing failing patches
+        if: steps.ver.outputs.update_available == 'true' && steps.test_apply.outputs.patch_rc != '0'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          repo = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GITHUB_TOKEN"]
+          ver = "${{ steps.ver.outputs.latest }}"
+          cur = "${{ steps.ver.outputs.current }}"
+          failures = json.load(open("/tmp/patch_failures.json"))
+          lines = [
+              f"New Firefox stable release detected: `{cur}` -> `{ver}`.",
+              "",
+              f"**{len(failures)} patch(es) failed to apply cleanly (fuzz=0):**",
+              "",
+          ]
+          for f in failures:
+              lines.append(f"- `{f['patch']}`")
+          lines.extend(["", f"Run `python3 scripts/update_upstream.py --bump {ver}` after fixing the patches above."])
+          body = "\n".join(lines)
+          title = f"Upstream Firefox {ver}: {len(failures)} patch(es) need updating"
+
+          def gh(method, path, payload=None):
+              req = urllib.request.Request(
+                  f"https://api.github.com{path}",
+                  data=json.dumps(payload).encode() if payload else None,
+                  method=method,
+                  headers={
+                      "Authorization": f"Bearer {token}",
+                      "Accept": "application/vnd.github+json",
+                      "Content-Type": "application/json",
+                      "User-Agent": "birdiebrowser-upstream-check/1.0",
+                  },
+              )
+              return json.loads(urllib.request.urlopen(req, timeout=30).read())
+
+          issues = gh("GET", f"/repos/{repo}/issues?state=open&per_page=50")
+          existing = next((i for i in issues if f"Firefox {ver}" in i.get("title", "")), None)
+          if existing:
+              gh("PATCH", f"/repos/{repo}/issues/{existing['number']}", {"title": title, "body": body})
+              print(f"Updated issue #{existing['number']}")
+          else:
+              created = gh("POST", f"/repos/{repo}/issues", {"title": title, "body": body})
+              print(f"Opened issue #{created['number']}")
+          PY

@@ -16,15 +16,15 @@ Updated after every milestone so work can resume from this file alone.
 ## Phase 2: Write Everything Without CI (`ci-pending/` only)
 - [x] Repo scaffold, `LICENSE`, `THIRD_PARTY_LICENSES.md`, `DECISIONS.md`, `PROGRESS.md`, `README.md` (`unverified`)
 - [x] Public GitHub repo `https://github.com/ycftbwc/birdiebrowser` created
-- [ ] Build configuration (`config/toolchains.json`, `config/mozconfig.*`) (`unverified`)
-- [ ] Maintenance & CI scripts (`scripts/*`) (`unverified`)
-- [ ] Patch layer `01-debloat` (`unverified`)
-- [ ] Patch layer `02-performance` (`unverified`)
-- [ ] Patch layer `03-hardening` (`unverified`)
-- [ ] Patch layer `04-usability-and-ui` (`unverified`)
-- [ ] Patch layer `05-extensions` (`unverified`)
-- [ ] Prefs, AutoConfig, policies, launcher (`config/birdie.cfg`, `config/distribution/policies.json`, `package/*`) (`unverified`)
-- [ ] Workflows staged in `ci-pending/` (`validate.yml`, `build.yml`, `benchmark.yml`, `upstream-check.yml`) (`unverified`)
+- [x] Build configuration (`config/toolchains.json`, `config/mozconfig.*`) (`unverified`)
+- [x] Maintenance & CI scripts (`scripts/*`) (`unverified`)
+- [x] Patch layer `01-debloat` (`unverified` — local zero-fuzz `git apply` OK)
+- [x] Patch layer `02-performance` (`unverified` — local zero-fuzz `git apply` OK)
+- [x] Patch layer `03-hardening` (`unverified` — local zero-fuzz `git apply` OK)
+- [x] Patch layer `04-usability-and-ui` (`unverified` — local zero-fuzz `git apply` OK)
+- [x] Patch layer `05-extensions` (`unverified` — local zero-fuzz `git apply` OK)
+- [x] Prefs, AutoConfig, policies, launcher (`config/birdie.cfg`, `config/distribution/policies.json`, `package/*`) (`unverified` — schema + source pref checks OK)
+- [x] Workflows staged in `ci-pending/` (`validate.yml`, `build.yml`, `benchmark.yml`, `upstream-check.yml`) (`unverified`)
 
 ## Phase 3: CI Activation, Build, Release & Benchmarks
 - [ ] Move `ci-pending/*.yml` -> `.github/workflows/*.yml`
@@ -35,4 +35,4 @@ Updated after every milestone so work can resume from this file alone.
 - [ ] Finalize `DECISIONS.md`, `PROGRESS.md`, `README.md`, and `agentcontext`
 
 ## Next Step
-Write `config/toolchains.json`, `config/mozconfig.*`, and `scripts/*`.
+Move `ci-pending/*.yml` -> `.github/workflows/*.yml`, push, and run `validate.yml`.
