@@ -80,7 +80,7 @@ def main() -> int:
         "node": ["node/bin/node"],
         "cbindgen": ["cbindgen/cbindgen"],
         "nasm": ["nasm/nasm"],
-        "pkgconf": ["pkgconf/pkgconf", "pkgconf/bin/pkgconf"],
+        "pkgconf": ["pkgconf/pkgconf", "pkgconf/bin/pkgconf", "pkgconf/pkg-config"],
         "terser": ["terser/bin/terser", "terser/terser"],
         "profdata": ["merged.profdata"],
         "jarlog": ["en-US.log"],
@@ -99,6 +99,10 @@ def main() -> int:
     if missing:
         print(f"WARNING: expected items not at default paths: {missing}", file=sys.stderr)
         print("Top-level entries in toolchain dir:", sorted(p.name for p in out_dir.iterdir()))
+        for m in missing:
+            sub = out_dir / m
+            if sub.is_dir():
+                print(f"  Contents of {m}/:", sorted(str(p.relative_to(out_dir)) for p in sub.rglob("*") if p.is_file())[:10])
     return 0
 
 

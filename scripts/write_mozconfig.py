@@ -3,6 +3,13 @@
 
 import argparse
 import pathlib
+import shutil
+
+def shutil_which(name: str) -> str:
+    found = shutil.which(name)
+    if not found:
+        raise FileNotFoundError(f'Missing {name} on PATH')
+    return found
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -13,6 +20,15 @@ def pick_bin(tc: pathlib.Path, cands: list[str], label: str) -> str:
         if p.exists():
             return str(p)
     raise FileNotFoundError(f"Could not find {label} under {tc}; checked {cands}")
+
+
+def find_exec_under(root: pathlib.Path, names: tuple[str, ...]) -> str | None:
+    if not root.exists():
+        return None
+    for p in sorted(root.rglob("*")):
+        if p.is_file() and p.name in names and (p.stat().st_mode & 0o111):
+            return str(p)
+    return None
 
 
 def main() -> int:
@@ -42,7 +58,7 @@ def main() -> int:
     cbindgen = pick_bin(tc, ["cbindgen/cbindgen"], "cbindgen")
     nasm = pick_bin(tc, ["nasm/nasm"], "nasm")
     node = pick_bin(tc, ["node/bin/node"], "node")
-    pkgconf = pick_bin(tc, ["pkgconf/pkgconf", "pkgconf/bin/pkgconf"], "pkgconf")
+    pkgconf = find_exec_under(tc / "pkgconf", ("pkgconf", "pkg-config")) or shutil_which("pkg-config")
     sysroot = str(tc / "sysroot-x86_64-linux-gnu")
     profdata = pick_bin(tc, ["merged.profdata"], "merged.profdata")
     jarlog = pick_bin(tc, ["en-US.log"], "en-US.log")
@@ -76,10 +92,9 @@ def main() -> int:
         str(tc / "nasm"),
         str(pathlib.Path(pkgconf).parent),
     ]
-    for cand in (tc / "terser/bin", tc / "terser"):
-        if cand.exists():
-            path_dirs.append(str(cand))
-            break
+    terser_bin = find_exec_under(tc / "terser", ("terser",))
+    if terser_bin:
+        path_dirs.append(str(pathlib.Path(terser_bin).parent))
 
     rendered = "\n".join([
         base_txt,

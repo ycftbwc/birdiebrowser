@@ -18,9 +18,7 @@ sudo rm -rf \
   /opt/ghc \
   /opt/hostedtoolcache/CodeQL || true
 
-if command -v docker >/dev/null 2>&1; then
-  sudo docker system prune -af || true
-fi
+# Note: skipping docker system prune -af (saves ~2 min; rm -rf above frees plenty of disk for Firefox)
 
 if [ "$SWAP_GB" -gt 0 ] 2>/dev/null; then
   SWAP_TARGET="/swapfile"
