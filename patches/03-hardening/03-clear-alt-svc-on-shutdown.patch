@@ -1,0 +1,26 @@
+Clear the alt-svc cache on session end, to prevent potential fingerprinting
+---
+diff --git a/netwerk/protocol/http/nsHttpHandler.cpp b/netwerk/protocol/http/nsHttpHandler.cpp
+index a71612dcd9..1025b6b1c1 100644
+--- a/netwerk/protocol/http/nsHttpHandler.cpp
++++ b/netwerk/protocol/http/nsHttpHandler.cpp
+@@ -8,6 +8,7 @@
+ #include <bitset>
+ 
+ #include "ASpdySession.h"
++#include "CacheObserver.h"
+ #include "EventTokenBucket.h"
+ #include "HttpLog.h"
+ #include "LoadContextInfo.h"
+@@ -2299,6 +2300,11 @@ nsHttpHandler::Observe(nsISupports* subject, const char* topic,
+     // clear cache of all authentication credentials.
+     mAuthCache->ClearAll();
+     mPrivateAuthCache->ClearAll();
++
++    if (CacheObserver::ClearCacheOnShutdown() && mAltSvcCache) {
++      mAltSvcCache->ClearAltServiceMappings();
++    }
++
+     if (mWifiTickler) mWifiTickler->Cancel();
+ 
+     // Inform nsIOService that network is tearing down.

@@ -1,0 +1,71 @@
+Disable about:firefoxview and always hide Firefox View button and menu item (adapted from Mullvad/Tor BB 42037).
+---
+diff --git a/browser/base/content/browser.js b/browser/base/content/browser.js
+--- a/browser/base/content/browser.js
++++ b/browser/base/content/browser.js
+@@ -5209,6 +5209,8 @@
+     }
+   },
+   openTab(section) {
++    // about:firefoxview disabled (tor-browser#42037)
++    return;
+     let viewURL = "about:firefoxview";
+     if (section) {
+       viewURL = `${viewURL}#${section}`;
+diff --git a/browser/components/about/AboutRedirector.cpp b/browser/components/about/AboutRedirector.cpp
+--- a/browser/components/about/AboutRedirector.cpp
++++ b/browser/components/about/AboutRedirector.cpp
+@@ -67,8 +67,6 @@
+     {"downloads",
+      "chrome://browser/content/downloads/contentAreaDownloadsView.xhtml",
+      nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
+-    {"firefoxview", "chrome://browser/content/firefoxview/firefoxview.html",
+-     nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI},
+     {"framecrashed", "chrome://browser/content/aboutFrameCrashed.html",
+      nsIAboutModule::URI_SAFE_FOR_UNTRUSTED_CONTENT |
+          nsIAboutModule::URI_IS_ERROR_PAGE |
+diff --git a/browser/components/about/components.conf b/browser/components/about/components.conf
+--- a/browser/components/about/components.conf
++++ b/browser/components/about/components.conf
+@@ -12,7 +12,6 @@
+     'keyboard',
+     'logins',
+     'loginsimportreport',
+-    'firefoxview',
+     'messagepreview',
+     'opentabs',
+     'policies',
+diff --git a/browser/components/moz.build b/browser/components/moz.build
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -38,7 +38,6 @@
+     "downloads",
+     "enterprisepolicies",
+     "extensions",
+-    "firefoxview",
+     "genai",
+     # "ipprotection",  # Disabled by BirdieBrowser (tor-browser#44528)
+     "messagepreview",
+diff --git a/browser/themes/shared/tabbrowser/tabs.css b/browser/themes/shared/tabbrowser/tabs.css
+--- a/browser/themes/shared/tabbrowser/tabs.css
++++ b/browser/themes/shared/tabbrowser/tabs.css
+@@ -3280,8 +3280,7 @@
+   }
+ }
+ 
+-:root:not([privatebrowsingmode]) :is(toolbarbutton, toolbarpaletteitem),
+-:root[privatebrowsingmode] :is(toolbarbutton:not(#firefox-view-button), toolbarpaletteitem:not(#wrapper-firefox-view-button)) {
++:root :is(toolbarbutton:not(#firefox-view-button), toolbarpaletteitem:not(#wrapper-firefox-view-button)) {
+   ~ #tabbrowser-tabs[orient="horizontal"]::before {
+     display: flex;
+     content: "";
+@@ -3291,7 +3290,8 @@
+   }
+ }
+ 
+-:root[privatebrowsingmode] :is(#firefox-view-button, #menu_openFirefoxView) {
++#firefox-view-button,
++#menu_openFirefoxView {
+   display: none;
+ }
+ 

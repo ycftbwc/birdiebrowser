@@ -68,8 +68,8 @@ taskId `W_9o9gP8R86RQtiHGq9ZEA`):
 - **System extensions (`browser/extensions/moz.build`)**: Strip `formautofill`, `ipp-activator`, and
   `search-detection`. Keep `webcompat`, `pictureinpicture`, and `newtab` to avoid breaking sites or
   Firefox settings/home internals (while disabling newtab content/wallpapers via prefs & policies).
-- **JXL (`image.jxl.enabled`)**: Checked directly against `FIREFOX_162_0_1_RELEASE`'s `StaticPrefList.yaml`
-  in Step 3 (patch only if disabled by default in Release builds).
+- **JXL (`image.jxl.enabled`)**: Verified `value: true` by default in Firefox `162.0.1` `StaticPrefList.yaml`,
+  so no extra patch is needed (only `--enable-jxl` in `mozconfig.base`).
 
 ## 5. Free GitHub-Hosted Runner Build Architecture & Fallback Ladder
 

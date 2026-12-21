@@ -1,0 +1,134 @@
+Set BirdieBrowser vendor/profile defaults, D-Bus name (org.birdiebrowser), and text-only branding in browser/branding/unofficial.
+---
+diff --git a/toolkit/moz.configure b/toolkit/moz.configure
+--- a/toolkit/moz.configure
++++ b/toolkit/moz.configure
+@@ -20,6 +20,7 @@
+ 
+ project_flag(
+     env="MOZ_APP_VENDOR",
++    default="BirdieBrowser",
+     nargs=1,
+     help='Used for application.ini\'s "Vendor" field, which also impacts profile location and user-visible fields',
+ )
+@@ -33,6 +34,7 @@
+ 
+ project_flag(
+     "MOZ_APP_PROFILE",
++    default="birdiebrowser",
+     nargs=1,
+     help='Used for application.ini\'s "Profile" field, which controls profile location',
+ )
+diff --git a/toolkit/components/remote/nsDBusRemoteClient.cpp b/toolkit/components/remote/nsDBusRemoteClient.cpp
+--- a/toolkit/components/remote/nsDBusRemoteClient.cpp
++++ b/toolkit/components/remote/nsDBusRemoteClient.cpp
+@@ -74,14 +74,14 @@
+   mozilla::XREAppData::SanitizeNameForDBus(profileName);
+ 
+   aDestinationName =
+-      nsPrintfCString("org.mozilla.%s.%s", aProgram, profileName.get());
++      nsPrintfCString("org.birdiebrowser.%s.%s", aProgram, profileName.get());
+   if (aDestinationName.Length() > DBUS_MAXIMUM_NAME_LENGTH)
+     aDestinationName.Truncate(DBUS_MAXIMUM_NAME_LENGTH);
+ 
+   if (!g_dbus_is_name(aDestinationName.get())) {
+     // We don't have a valid busName yet - try to create a default one.
+     aDestinationName =
+-        nsPrintfCString("org.mozilla.%s.%s", aProgram, "default");
++        nsPrintfCString("org.birdiebrowser.%s.%s", aProgram, "default");
+     if (!g_dbus_is_name(aDestinationName.get())) {
+       // We failed completely to get a valid bus name - just quit.
+       LOG("  failed to validate profile DBus name");
+@@ -119,7 +119,7 @@
+   }
+ 
+   nsAutoCString remoteInterfaceName;
+-  remoteInterfaceName = nsPrintfCString("org.mozilla.%s", appName.get());
++  remoteInterfaceName = nsPrintfCString("org.birdiebrowser.%s", appName.get());
+ 
+   LOG("  DBus destination: %s\n", destinationName.get());
+   LOG("  DBus path: %s\n", pathName.get());
+diff --git a/toolkit/components/remote/nsDBusRemoteServer.cpp b/toolkit/components/remote/nsDBusRemoteServer.cpp
+--- a/toolkit/components/remote/nsDBusRemoteServer.cpp
++++ b/toolkit/components/remote/nsDBusRemoteServer.cpp
+@@ -25,7 +25,7 @@
+     "1.0//EN\"\n"
+     "\"http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd\">\n"
+     "<node>\n"
+-    " <interface name=\"org.mozilla.%s\">\n"
++    " <interface name=\"org.birdiebrowser.%s\">\n"
+     "   <method name=\"OpenURL\">\n"
+     "     <arg name=\"url\" direction=\"in\" type=\"ay\"/>\n"
+     "   </method>\n"
+@@ -35,7 +35,7 @@
+ bool nsDBusRemoteServer::HandleOpenURL(const gchar* aInterfaceName,
+                                        const gchar* aMethodName,
+                                        Span<const gchar> aParam) {
+-  nsPrintfCString ourInterfaceName("org.mozilla.%s", mAppName.get());
++  nsPrintfCString ourInterfaceName("org.birdiebrowser.%s", mAppName.get());
+ 
+   if ((strcmp("OpenURL", aMethodName) != 0) ||
+       (strcmp(ourInterfaceName.get(), aInterfaceName) != 0)) {
+@@ -182,7 +182,7 @@
+ 
+   mozilla::XREAppData::SanitizeNameForDBus(profileName);
+ 
+-  nsPrintfCString busName("org.mozilla.%s.%s", mAppName.get(),
++  nsPrintfCString busName("org.birdiebrowser.%s.%s", mAppName.get(),
+                           profileName.get());
+   if (busName.Length() > DBUS_MAXIMUM_NAME_LENGTH) {
+     busName.Truncate(DBUS_MAXIMUM_NAME_LENGTH);
+@@ -190,7 +190,7 @@
+ 
+   // We don't have a valid busName yet - try to create a default one.
+   if (!g_dbus_is_name(busName.get())) {
+-    busName = nsPrintfCString("org.mozilla.%s.%s", mAppName.get(), "default");
++    busName = nsPrintfCString("org.birdiebrowser.%s.%s", mAppName.get(), "default");
+     if (!g_dbus_is_name(busName.get())) {
+       // We failed completely to get a valid bus name - just quit.
+       g_warning("nsDBusRemoteServer: couldn't get a valid bus name!");
+diff --git a/browser/branding/unofficial/configure.sh b/browser/branding/unofficial/configure.sh
+--- a/browser/branding/unofficial/configure.sh
++++ b/browser/branding/unofficial/configure.sh
+@@ -2,5 +2,5 @@
+ # License, v. 2.0. If a copy of the MPL was not distributed with this
+ # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ 
+-MOZ_APP_DISPLAYNAME=Nightly
+-MOZ_MACBUNDLE_ID=nightlyunofficial
++MOZ_APP_DISPLAYNAME=BirdieBrowser
++MOZ_MACBUNDLE_ID=birdiebrowser
+diff --git a/browser/branding/unofficial/locales/en-US/brand.ftl b/browser/branding/unofficial/locales/en-US/brand.ftl
+--- a/browser/branding/unofficial/locales/en-US/brand.ftl
++++ b/browser/branding/unofficial/locales/en-US/brand.ftl
+@@ -16,12 +16,12 @@
+ ## For further details, consult:
+ ## https://mozilla-l10n.github.io/styleguides/mozilla_general/#brands-copyright-and-trademark
+ 
+--brand-shorter-name = Nightly
+--brand-short-name = Nightly
+--brand-shortcut-name = Nightly
+--brand-full-name = Nightly
++-brand-shorter-name = BirdieBrowser
++-brand-short-name = BirdieBrowser
++-brand-shortcut-name = BirdieBrowser
++-brand-full-name = BirdieBrowser
+ # This brand name can be used in messages where the product name needs to
+ # remain unchanged across different versions (Nightly, Beta, etc.).
+ -brand-product-name = Firefox
+--vendor-short-name = Mozilla
++-vendor-short-name = BirdieBrowser
+ trademarkInfo = { " " }
+diff --git a/browser/branding/unofficial/locales/en-US/brand.properties b/browser/branding/unofficial/locales/en-US/brand.properties
+--- a/browser/branding/unofficial/locales/en-US/brand.properties
++++ b/browser/branding/unofficial/locales/en-US/brand.properties
+@@ -2,6 +2,6 @@
+ # License, v. 2.0. If a copy of the MPL was not distributed with this
+ # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ 
+-brandShorterName=Nightly
+-brandShortName=Nightly
+-brandFullName=Nightly
++brandShorterName=BirdieBrowser
++brandShortName=BirdieBrowser
++brandFullName=BirdieBrowser

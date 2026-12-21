@@ -1,0 +1,182 @@
+{
+  "01-debloat/01-disable-data-reporting-at-compile-time.patch": {
+    "description": "Disable telemetry and data reporting at build time (incl. Glean core stubs and mach telemetry).",
+    "origin": "LibreWolf (codeberg.org/librewolf/source)",
+    "version": "162.0.1-1",
+    "license": "MPL-2.0"
+  },
+  "01-debloat/02-remove-pingsender.patch": {
+    "description": "Stop building and shipping the pingsender executable.",
+    "origin": "LibreWolf / Tor Browser (codeberg.org/librewolf/source)",
+    "version": "162.0.1-1",
+    "license": "MPL-2.0"
+  },
+  "01-debloat/03-remove-openai.patch": {
+    "description": "Remove the OpenAI backend and inference preset.",
+    "origin": "LibreWolf (codeberg.org/librewolf/source)",
+    "version": "162.0.1-1",
+    "license": "MPL-2.0"
+  },
+  "01-debloat/04-rs-blocker.patch": {
+    "description": "Allow restricting which RemoteSettings buckets are fetched remotely vs local dumps.",
+    "origin": "LibreWolf (codeberg.org/librewolf/source)",
+    "version": "162.0.1-1",
+    "license": "MPL-2.0"
+  },
+  "01-debloat/05-remove-language-packs.patch": {
+    "description": "Remove automatic language pack installation.",
+    "origin": "LibreWolf (codeberg.org/librewolf/source)",
+    "version": "162.0.1-1",
+    "license": "MPL-2.0"
+  },
+  "01-debloat/06-disable-wallpapers.patch": {
+    "description": "Disable remote wallpaper fetching in New Tab.",
+    "origin": "LibreWolf (codeberg.org/librewolf/source)",
+    "version": "162.0.1-1",
+    "license": "MPL-2.0"
+  },
+  "01-debloat/07-strip-system-extensions.patch": {
+    "description": "Strip formautofill, ipp-activator, and search-detection system extensions.",
+    "origin": "Mullvad Browser / Tor Browser (BB 21431, adapted)",
+    "version": "153.9.0esr-16.0-1-build2",
+    "license": "MPL-2.0"
+  },
+  "01-debloat/08-disable-ip-protection.patch": {
+    "description": "Disable IP Protection component registration and build.",
+    "origin": "Mullvad Browser / Tor Browser (BB 44528, adapted)",
+    "version": "153.9.0esr-16.0-1-build2",
+    "license": "MPL-2.0"
+  },
+  "01-debloat/09-disable-normandy.patch": {
+    "description": "Guard Normandy build and shutdown registration behind MOZ_NORMANDY.",
+    "origin": "Mullvad Browser / Tor Browser (BB 41635, adapted)",
+    "version": "153.9.0esr-16.0-1-build2",
+    "license": "MPL-2.0"
+  },
+  "01-debloat/10-disable-experiment-api.patch": {
+    "description": "Disable Nimbus ExperimentAPI (studies, rollouts, Firefox Labs).",
+    "origin": "Mullvad Browser / Tor Browser (BB 44520, adapted)",
+    "version": "153.9.0esr-16.0-1-build2",
+    "license": "MPL-2.0"
+  },
+  "01-debloat/11-remove-mozilla-permissions.patch": {
+    "description": "Remove Mozilla UITour, remote-troubleshooting, and welcome autoplay default permissions (keep AMO install).",
+    "origin": "Mullvad Browser / Tor Browser (BB 41457, adapted)",
+    "version": "153.9.0esr-16.0-1-build2",
+    "license": "MPL-2.0"
+  },
+  "01-debloat/12-disable-urlbar-interventions.patch": {
+    "description": "Remove UrlbarProviderInterventions from urlbar providers and build.",
+    "origin": "Mullvad Browser / Tor Browser (BB 41327, adapted)",
+    "version": "153.9.0esr-16.0-1-build2",
+    "license": "MPL-2.0"
+  },
+  "01-debloat/13-disable-firefox-view.patch": {
+    "description": "Disable about:firefoxview and always hide Firefox View button and menu item.",
+    "origin": "Mullvad Browser / Tor Browser (BB 42037, adapted)",
+    "version": "153.9.0esr-16.0-1-build2",
+    "license": "MPL-2.0"
+  },
+  "02-performance/01-thinlto-tuning-and-isa.patch": {
+    "description": "Make ThinLTO import-instr-limit (default 50) and --thinlto-jobs configurable via env vars.",
+    "origin": "BirdieBrowser (inspired by Mercury & Chromium ThinLTO tuning)",
+    "version": "162.0.1",
+    "license": "MPL-2.0"
+  },
+  "03-hardening/01-limit-content-access.patch": {
+    "description": "Limit remote web content access to chrome:// and resource:// resources.",
+    "origin": "LibreWolf / Tor Browser (BB 29745)",
+    "version": "162.0.1-1",
+    "license": "MPL-2.0"
+  },
+  "03-hardening/02-disable-extension-uninstall-url.patch": {
+    "description": "Block extensions from opening tracking URLs via runtime.setUninstallURL.",
+    "origin": "LibreWolf (codeberg.org/librewolf/source)",
+    "version": "162.0.1-1",
+    "license": "MPL-2.0"
+  },
+  "03-hardening/03-clear-alt-svc-on-shutdown.patch": {
+    "description": "Clear HTTP Alt-Svc cache at session end to prevent supercookie fingerprinting.",
+    "origin": "LibreWolf (codeberg.org/librewolf/source)",
+    "version": "162.0.1-1",
+    "license": "MPL-2.0"
+  },
+  "03-hardening/04-block-chrome-locale.patch": {
+    "description": "Block web content requests to chrome://*/locale/ resources.",
+    "origin": "Mullvad Browser / Tor Browser (BB 44865, adapted)",
+    "version": "153.9.0esr-16.0-1-build2",
+    "license": "MPL-2.0"
+  },
+  "03-hardening/05-disable-ntlm-negotiate-auth.patch": {
+    "description": "Always abort NTLM and Negotiate HTTP authentication challenges.",
+    "origin": "Mullvad Browser / Tor Browser (BB 12974, adapted)",
+    "version": "153.9.0esr-16.0-1-build2",
+    "license": "MPL-2.0"
+  },
+  "03-hardening/06-prevent-app-probing.patch": {
+    "description": "Deny ExternalProtocolHandlerExists probing when external protocol prefs disallow launch.",
+    "origin": "Mullvad Browser / Tor Browser (BB 40432, adapted)",
+    "version": "153.9.0esr-16.0-1-build2",
+    "license": "MPL-2.0"
+  },
+  "03-hardening/07-empty-network-id-linux.patch": {
+    "description": "Always return an empty network ID on Linux.",
+    "origin": "Mullvad Browser / Tor Browser (BB 41599, adapted)",
+    "version": "153.9.0esr-16.0-1-build2",
+    "license": "MPL-2.0"
+  },
+  "03-hardening/08-clipboard-privacy.patch": {
+    "description": "Copy only image contents (not URL/HTML) and omit source URL when copying page contents.",
+    "origin": "Mullvad Browser / Tor Browser (BB 33955 & BB 41791, adapted)",
+    "version": "153.9.0esr-16.0-1-build2",
+    "license": "MPL-2.0"
+  },
+  "04-usability-and-ui/01-autoconfig-pref.patch": {
+    "description": "Allow specifying AutoConfig file via user preference.",
+    "origin": "LibreWolf (codeberg.org/librewolf/source)",
+    "version": "162.0.1-1",
+    "license": "MPL-2.0"
+  },
+  "04-usability-and-ui/02-autoconfig-setenv.patch": {
+    "description": "Expose setEnv helper to AutoConfig scripts.",
+    "origin": "LibreWolf (codeberg.org/librewolf/source)",
+    "version": "162.0.1-1",
+    "license": "MPL-2.0"
+  },
+  "04-usability-and-ui/03-container-tab-shortcut.patch": {
+    "description": "Add keyboard shortcut to open a new tab in the current container.",
+    "origin": "LibreWolf (codeberg.org/librewolf/source)",
+    "version": "162.0.1-1",
+    "license": "MPL-2.0"
+  },
+  "04-usability-and-ui/04-firefox-in-ua.patch": {
+    "description": "Report Firefox in User-Agent string for web compatibility.",
+    "origin": "LibreWolf (codeberg.org/librewolf/source)",
+    "version": "162.0.1-1",
+    "license": "MPL-2.0"
+  },
+  "04-usability-and-ui/05-pip-hide-ui.patch": {
+    "description": "Hide unnecessary Picture-in-Picture overlay UI clutter.",
+    "origin": "LibreWolf (codeberg.org/librewolf/source)",
+    "version": "162.0.1-1",
+    "license": "MPL-2.0"
+  },
+  "04-usability-and-ui/06-birdie-identity-and-branding.patch": {
+    "description": "Set BirdieBrowser vendor/profile defaults, org.birdiebrowser D-Bus name, and text-only branding.",
+    "origin": "BirdieBrowser (adapted from LibreWolf moz-configure/dbus-name)",
+    "version": "162.0.1",
+    "license": "MPL-2.0"
+  },
+  "04-usability-and-ui/07-minimalist-ui.patch": {
+    "description": "Minimalist default navbar (back, forward, reload, urlbar, downloads) and trimmed vertical tab placements.",
+    "origin": "BirdieBrowser (adapted from Mullvad BB 41736)",
+    "version": "162.0.1",
+    "license": "MPL-2.0"
+  },
+  "05-extensions/01-allow-packaged-addons-in-pbm.patch": {
+    "description": "Automatically grant Private Browsing permission to bundled uBlock Origin.",
+    "origin": "Mullvad Browser (MB 20, adapted)",
+    "version": "153.9.0esr-16.0-1-build2",
+    "license": "MPL-2.0"
+  }
+}

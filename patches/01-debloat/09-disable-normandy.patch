@@ -1,0 +1,29 @@
+Guard Normandy component behind MOZ_NORMANDY (adapted from Mullvad/Tor BB 41635).
+---
+diff --git a/browser/components/BrowserComponents.manifest b/browser/components/BrowserComponents.manifest
+--- a/browser/components/BrowserComponents.manifest
++++ b/browser/components/BrowserComponents.manifest
+@@ -239,7 +239,9 @@
+ category browser-quit-application-granted moz-src:///browser/components/pagedata/PageDataService.sys.mjs PageDataService.uninit
+ category browser-quit-application-granted resource://gre/modules/PageThumbs.sys.mjs PageThumbs.uninit
+ category browser-quit-application-granted resource://gre/modules/NewTabUtils.sys.mjs NewTabUtils.uninit
++#ifdef MOZ_NORMANDY
+ category browser-quit-application-granted resource://normandy/Normandy.sys.mjs Normandy.uninit
++#endif
+ category browser-quit-application-granted resource://gre/modules/RFPHelper.sys.mjs RFPHelper.uninit
+ category browser-quit-application-granted resource:///modules/asrouter/ASRouterNewTabHook.sys.mjs ASRouterNewTabHook.destroy
+ category browser-quit-application-granted moz-src:///browser/components/search/SERPCategorization.sys.mjs SERPCategorization.uninit
+diff --git a/toolkit/components/moz.build b/toolkit/components/moz.build
+--- a/toolkit/components/moz.build
++++ b/toolkit/components/moz.build
+@@ -150,7 +150,9 @@
+     DIRS += ["aboutwebauthn"]
+ 
+ if CONFIG["MOZ_BUILD_APP"] == "browser":
+-    DIRS += ["messaging-system", "normandy"]
++    if CONFIG["MOZ_NORMANDY"]:
++        DIRS += ["normandy"]
++    DIRS += ["messaging-system"]
+ 
+ # Disabled by BirdieBrowser (tor-browser#44528)
+ # if CONFIG["MOZ_BUILD_APP"] != "comm/mail":

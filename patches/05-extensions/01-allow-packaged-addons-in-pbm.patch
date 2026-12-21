@@ -1,0 +1,28 @@
+Allow pre-installed uBlock Origin distribution add-on to run in Private Browsing Mode (adapted from Mullvad MB 20).
+---
+diff --git a/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs b/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs
+--- a/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs
++++ b/toolkit/mozapps/extensions/internal/XPIProvider.sys.mjs
+@@ -30,6 +30,7 @@
+   Dictionary: "resource://gre/modules/Extension.sys.mjs",
+   Extension: "resource://gre/modules/Extension.sys.mjs",
+   ExtensionData: "resource://gre/modules/Extension.sys.mjs",
++  ExtensionPermissions: "resource://gre/modules/ExtensionPermissions.sys.mjs",
+   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
+   JSONFile: "resource://gre/modules/JSONFile.sys.mjs",
+   Langpack: "resource://gre/modules/Extension.sys.mjs",
+@@ -3270,6 +3271,14 @@
+             }
+             aManifests[loc.name][id] = addon;
+             changed = true;
++
++            // mullvad-browser#20: Allow bundled uBlock Origin in PBM.
++            if (addon.id === "uBlock0@raymondhill.net") {
++              lazy.ExtensionPermissions.add(addon.id, {
++                permissions: ["internal:privateBrowsingAllowed"],
++                origins: [],
++              });
++            }
+           }
+         } catch (e) {
+           logger.error(`Failed to install distribution add-on ${file.path}`, e);

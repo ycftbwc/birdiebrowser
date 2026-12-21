@@ -1,0 +1,31 @@
+Always return an empty network ID on Linux (adapted from Mullvad/Tor BB 41599).
+---
+diff --git a/netwerk/system/linux/nsNetworkLinkService.cpp b/netwerk/system/linux/nsNetworkLinkService.cpp
+--- a/netwerk/system/linux/nsNetworkLinkService.cpp
++++ b/netwerk/system/linux/nsNetworkLinkService.cpp
+@@ -49,11 +49,7 @@
+ 
+ NS_IMETHODIMP
+ nsNetworkLinkService::GetNetworkID(nsACString& aNetworkID) {
+-  if (!mNetlinkSvc) {
+-    return NS_ERROR_NOT_AVAILABLE;
+-  }
+-
+-  mNetlinkSvc->GetNetworkID(aNetworkID);
++  aNetworkID.Truncate();
+   return NS_OK;
+ }
+ 
+diff --git a/netwerk/system/netlink/NetlinkService.cpp b/netwerk/system/netlink/NetlinkService.cpp
+--- a/netwerk/system/netlink/NetlinkService.cpp
++++ b/netwerk/system/netlink/NetlinkService.cpp
+@@ -1931,8 +1931,7 @@
+ }
+ 
+ void NetlinkService::GetNetworkID(nsACString& aNetworkID) {
+-  MutexAutoLock lock(mMutex);
+-  aNetworkID = mNetworkId;
++  aNetworkID.Truncate();
+ }
+ 
+ bool NetlinkService::MatchNetworkID(const nsACString& aNetworkID,

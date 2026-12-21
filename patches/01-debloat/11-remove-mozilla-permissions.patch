@@ -1,0 +1,26 @@
+Remove default Mozilla UITour, remote-troubleshooting, and welcome autoplay permissions; keep AMO install permission (adapted from Mullvad/Tor BB 41457).
+---
+diff --git a/browser/app/permissions b/browser/app/permissions
+--- a/browser/app/permissions
++++ b/browser/app/permissions
+@@ -7,19 +7,5 @@
+ # Permissions defined here will also be set for private browsing.
+ # See PermissionManager.cpp for more...
+ 
+-# UITour
+-origin	uitour	1	https://www.mozilla.org
+-origin	uitour	1	https://support.mozilla.org
+-origin	uitour	1	about:home
+-origin	uitour	1	about:newtab
+-# Bug 1942328: firefox.com needs the same privileges as mozilla.org
+-origin	uitour	1	https://www.firefox.com
+-
+-# XPInstall
++# XPInstall (kept for frictionless extension installation from AMO)
+ origin	install	1	https://addons.mozilla.org
+-
+-# Remote troubleshooting
+-origin	remote-troubleshooting	1	https://support.mozilla.org
+-
+-# autoplay video/audio
+-origin	autoplay-media	1	about:welcome

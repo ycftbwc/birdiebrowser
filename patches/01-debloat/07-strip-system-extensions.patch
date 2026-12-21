@@ -1,0 +1,17 @@
+Strip unnecessary bundled system extensions (formautofill, ipp-activator, search-detection); keep webcompat, pictureinpicture, newtab.
+---
+diff --git a/browser/extensions/moz.build b/browser/extensions/moz.build
+--- a/browser/extensions/moz.build
++++ b/browser/extensions/moz.build
+@@ -3,11 +3,8 @@
+ # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ 
+ DIRS += [
+-    "formautofill",
+-    "ipp-activator",
+     "webcompat",
+     "pictureinpicture",
+-    "search-detection",
+     "newtab",
+ ]
+ 

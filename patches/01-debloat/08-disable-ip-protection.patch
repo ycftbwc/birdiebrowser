@@ -1,0 +1,48 @@
+Disable IP Protection component registration and toolkit build (adapted from Mullvad/Tor BB 44528).
+---
+diff --git a/browser/components/BrowserComponents.manifest b/browser/components/BrowserComponents.manifest
+--- a/browser/components/BrowserComponents.manifest
++++ b/browser/components/BrowserComponents.manifest
+@@ -185,7 +185,6 @@
+ category browser-first-window-ready resource:///modules/profiles/SelectableProfileService.sys.mjs SelectableProfileService.init
+ category browser-first-window-ready moz-src:///browser/components/protections/ContentBlockingPrefs.sys.mjs ContentBlockingPrefs.init
+ category browser-first-window-ready moz-src:///toolkit/components/captchadetection/CaptchaDetectionPingUtils.sys.mjs CaptchaDetectionPingUtils.init
+-category browser-first-window-ready moz-src:///browser/components/ipprotection/IPProtectionHelpers.sys.mjs IPProtectionActivator.init
+ category browser-first-window-ready moz-src:///browser/components/customizableui/SearchWidgetTracker.sys.mjs SearchWidgetTracker.init
+ category browser-first-window-ready moz-src:///toolkit/components/widgets/WidgetManager.sys.mjs WidgetManager.init
+ #ifdef MOZ_SANDBOX
+@@ -250,7 +249,6 @@
+ #endif
+ category browser-quit-application-granted moz-src:///browser/components/urlbar/UrlbarSearchTermsPersistence.sys.mjs UrlbarSearchTermsPersistence.uninit
+ category browser-quit-application-granted moz-src:///toolkit/components/widgets/WidgetManager.sys.mjs WidgetManager.uninit
+-category browser-quit-application-granted moz-src:///browser/components/ipprotection/IPProtectionHelpers.sys.mjs IPProtectionActivator.uninit
+ category browser-quit-application-granted moz-src:///browser/components/sessionstore/SessionWindowUI.sys.mjs SessionWindowUI.maybeIncrementRestoreSessionSuggestionCount
+ 
+ category search-service-notification moz-src:///browser/components/search/SearchUIUtils.sys.mjs SearchUIUtils.showSearchServiceNotification
+diff --git a/toolkit/components/moz.build b/toolkit/components/moz.build
+--- a/toolkit/components/moz.build
++++ b/toolkit/components/moz.build
+@@ -152,8 +152,9 @@
+ if CONFIG["MOZ_BUILD_APP"] == "browser":
+     DIRS += ["messaging-system", "normandy"]
+ 
+-if CONFIG["MOZ_BUILD_APP"] != "comm/mail":
+-    DIRS += ["ipprotection"]
++# Disabled by BirdieBrowser (tor-browser#44528)
++# if CONFIG["MOZ_BUILD_APP"] != "comm/mail":
++#     DIRS += ["ipprotection"]
+ 
+ DIRS += ["nimbus"]
+ 
+diff --git a/browser/components/moz.build b/browser/components/moz.build
+--- a/browser/components/moz.build
++++ b/browser/components/moz.build
+@@ -40,7 +40,7 @@
+     "extensions",
+     "firefoxview",
+     "genai",
+-    "ipprotection",
++    # "ipprotection",  # Disabled by BirdieBrowser (tor-browser#44528)
+     "messagepreview",
+     "migration",
+     "mozcachedohttp",

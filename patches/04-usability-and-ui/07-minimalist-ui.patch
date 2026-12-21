@@ -1,0 +1,40 @@
+Minimalist default navbar (back, forward, reload, urlbar, downloads) without sidebar/home/FxA/AI buttons.
+---
+diff --git a/browser/components/customizableui/CustomizableUI.sys.mjs b/browser/components/customizableui/CustomizableUI.sys.mjs
+--- a/browser/components/customizableui/CustomizableUI.sys.mjs
++++ b/browser/components/customizableui/CustomizableUI.sys.mjs
+@@ -359,24 +359,12 @@
+     );
+ 
+     let navbarPlacements = [
+-      lazy.sidebarRevampEnabled ? "sidebar-button" : null,
+       "back-button",
+       "forward-button",
+       "stop-reload-button",
+-      Services.policies.isAllowed("removeHomeButtonByDefault")
+-        ? null
+-        : "home-button",
+-      "spring",
+-      "vertical-spacer",
+       "urlbar-container",
+-      "spring",
+       "downloads-button",
+-      AppConstants.MOZ_DEV_EDITION ? "developer-button" : null,
+-      lazy.ippEnabled ? "ipprotection-button" : null,
+-      "fxa-toolbar-menu-button",
+-      lazy.resetPBMToolbarButtonEnabled ? "reset-pbm-toolbar-button" : null,
+-      lazy.fireButtonEnabled ? "fire-button" : null,
+-    ].filter(name => name);
++    ];
+ 
+     this.registerArea(
+       CustomizableUI.AREA_NAVBAR,
+@@ -386,8 +374,6 @@
+         defaultPlacements: navbarPlacements,
+         verticalTabsAdditionalPlacements: [
+           "alltabs-button",
+-          "smartwindow-group-tabs-button",
+-          "ai-window-toggle",
+         ],
+         defaultCollapsed: false,
+       },

@@ -1,0 +1,29 @@
+Always fail NTLM and Negotiate HTTP authentication challenges (adapted from Mullvad/Tor BB 12974).
+---
+diff --git a/extensions/auth/nsHttpNegotiateAuth.cpp b/extensions/auth/nsHttpNegotiateAuth.cpp
+--- a/extensions/auth/nsHttpNegotiateAuth.cpp
++++ b/extensions/auth/nsHttpNegotiateAuth.cpp
+@@ -250,6 +250,10 @@
+                                        nsISupports** continuationState,
+                                        bool* identityInvalid) {
+   *identityInvalid = false;
++
++  /* Disabled by BirdieBrowser (tor-browser#12974). */
++  return NS_ERROR_ABORT;
++
+   if (*continuationState) {
+     nsCOMPtr<nsIAuthModule> existing = do_QueryInterface(*continuationState);
+     return existing ? NS_OK : NS_ERROR_UNEXPECTED;
+diff --git a/netwerk/protocol/http/nsHttpNTLMAuth.cpp b/netwerk/protocol/http/nsHttpNTLMAuth.cpp
+--- a/netwerk/protocol/http/nsHttpNTLMAuth.cpp
++++ b/netwerk/protocol/http/nsHttpNTLMAuth.cpp
+@@ -193,6 +193,9 @@
+   // NOTE: we don't define any session state, but we do use the pointer.
+ 
+   *identityInvalid = false;
++
++  /* Disabled by BirdieBrowser (tor-browser#12974). */
++  return NS_ERROR_ABORT;
+ 
+   // Start a new auth sequence if the challenge is exactly "NTLM".
+   // If native NTLM auth apis are available and enabled through prefs,

@@ -1,0 +1,29 @@
+Remove UrlbarProviderInterventions from urlbar providers and build (adapted from Mullvad/Tor BB 41327).
+---
+diff --git a/browser/components/urlbar/UrlbarProvidersManager.sys.mjs b/browser/components/urlbar/UrlbarProvidersManager.sys.mjs
+--- a/browser/components/urlbar/UrlbarProvidersManager.sys.mjs
++++ b/browser/components/urlbar/UrlbarProvidersManager.sys.mjs
+@@ -111,12 +111,6 @@
+     module:
+       "moz-src:///browser/components/urlbar/UrlbarProviderInputHistory.sys.mjs",
+     supportedSAPs: ["smartbar", "urlbar"],
+-  },
+-  {
+-    name: "UrlbarProviderInterventions",
+-    module:
+-      "moz-src:///browser/components/urlbar/UrlbarProviderInterventions.sys.mjs",
+-    supportedSAPs: ["urlbar"],
+   },
+   {
+     name: "UrlbarProviderOmnibox",
+diff --git a/browser/components/urlbar/moz.build b/browser/components/urlbar/moz.build
+--- a/browser/components/urlbar/moz.build
++++ b/browser/components/urlbar/moz.build
+@@ -38,7 +38,6 @@
+     "UrlbarProviderHeuristicFallback.sys.mjs",
+     "UrlbarProviderHistoryUrlHeuristic.sys.mjs",
+     "UrlbarProviderInputHistory.sys.mjs",
+-    "UrlbarProviderInterventions.sys.mjs",
+     "UrlbarProviderOmnibox.sys.mjs",
+     "UrlbarProviderOpenTabs.sys.mjs",
+     "UrlbarProviderPlaces.sys.mjs",

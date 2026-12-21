@@ -1,0 +1,19 @@
+Disable Nimbus ExperimentAPI (studies, rollouts, Firefox Labs) (adapted from Mullvad/Tor BB 44520).
+---
+diff --git a/toolkit/components/nimbus/ExperimentAPI.sys.mjs b/toolkit/components/nimbus/ExperimentAPI.sys.mjs
+--- a/toolkit/components/nimbus/ExperimentAPI.sys.mjs
++++ b/toolkit/components/nimbus/ExperimentAPI.sys.mjs
+@@ -508,11 +508,11 @@
+   }
+ 
+   get enabled() {
+-    return this.labsEnabled || this.rolloutsEnabled || this.studiesEnabled;
++    return false;
+   }
+ 
+   get labsEnabled() {
+-    return Services.policies.isAllowed("FirefoxLabs");
++    return false;
+   }
+ 
+   get rolloutsEnabled() {

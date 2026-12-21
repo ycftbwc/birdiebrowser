@@ -1,0 +1,17 @@
+Block web content from probing chrome://*/locale/ resources (adapted from Mullvad/Tor BB 44865).
+---
+diff --git a/caps/nsScriptSecurityManager.cpp b/caps/nsScriptSecurityManager.cpp
+--- a/caps/nsScriptSecurityManager.cpp
++++ b/caps/nsScriptSecurityManager.cpp
+@@ -1079,6 +1079,11 @@
+         if (IsTrustedUISource(aSourceURI, aSourceBaseURI)) {
+           return NS_OK;
+         }
++        nsAutoCString path;
++        if (NS_SUCCEEDED(aTargetURI->GetPathQueryRef(path)) &&
++            StringBeginsWith(path, "/locale/"_ns)) {
++          return NS_ERROR_DOM_BAD_URI;
++        }
+         // Otherwise allow the load only if the chrome package is allowlisted.
+         nsCOMPtr<nsIXULChromeRegistry> reg(
+             do_GetService(NS_CHROMEREGISTRY_CONTRACTID));

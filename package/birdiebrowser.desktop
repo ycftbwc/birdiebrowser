@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Name=BirdieBrowser
+Comment=Performance-first minimalist Firefox soft fork
+Exec=birdiebrowser %u
+Terminal=false
+Type=Application
+Icon=birdiebrowser
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
+StartupWMClass=BirdieBrowser

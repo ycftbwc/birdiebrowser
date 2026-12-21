@@ -1,0 +1,29 @@
+Copy only image contents (not URL/markup) and omit source URL when copying page contents (adapted from Mullvad/Tor BB 33955 & BB 41791).
+---
+diff --git a/browser/base/content/browser-context.js b/browser/base/content/browser-context.js
+--- a/browser/base/content/browser-context.js
++++ b/browser/base/content/browser-context.js
+@@ -140,7 +140,7 @@
+           if (gContextMenu.onCanvas) {
+             gContextMenu.copyCanvasImage();
+           } else {
+-            goDoCommand("cmd_copyImage");
++            goDoCommand("cmd_copyImageContents");
+           }
+           break;
+         case "context-copyaudiourl":
+diff --git a/dom/base/nsCopySupport.cpp b/dom/base/nsCopySupport.cpp
+--- a/dom/base/nsCopySupport.cpp
++++ b/dom/base/nsCopySupport.cpp
+@@ -300,9 +300,8 @@
+     }
+   }
+ 
+-  // Append the source of the item being dragged.
+-  return nsCopySupport::AppendSourceURL(
+-      *aTransferable, nsCopySupport::GetDocumentSourceURL(aDocument));
++  // Omit source URL when copying page contents (tor-browser#41791).
++  return NS_OK;
+ }
+ 
+ nsString nsCopySupport::GetDocumentSourceURL(

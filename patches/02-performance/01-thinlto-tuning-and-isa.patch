@@ -1,0 +1,26 @@
+Allow tuning ThinLTO import-instr-limit (default 50) and --thinlto-jobs via env vars in lto-pgo.configure.
+---
+diff --git a/build/moz.configure/lto-pgo.configure b/build/moz.configure/lto-pgo.configure
+--- a/build/moz.configure/lto-pgo.configure
++++ b/build/moz.configure/lto-pgo.configure
+@@ -291,6 +291,7 @@
+     use_fat_lto,
+ )
+ @imports("multiprocessing")
++@imports("os")
+ def lto(
+     values,
+     c_compiler,
+@@ -428,7 +429,11 @@
+     elif target.kernel == "Darwin":
+         ldflags.append("-Wl,-mllvm,-import-instr-limit=10")
+     elif c_compiler.type == "clang":
+-        ldflags.append("-Wl,-plugin-opt=-import-instr-limit=10")
++        import_limit = os.environ.get("MOZ_THINLTO_IMPORT_LIMIT", "50")
++        ldflags.append("-Wl,-plugin-opt=-import-instr-limit=%s" % import_limit)
++        thinlto_jobs = os.environ.get("MOZ_THINLTO_JOBS", "")
++        if thinlto_jobs:
++            ldflags.append("-Wl,--thinlto-jobs=%s" % thinlto_jobs)
+ 
+     # If we're using the new pass manager, we can also enable the new PM
+     # during LTO. Further we can use the resulting size savings to increase

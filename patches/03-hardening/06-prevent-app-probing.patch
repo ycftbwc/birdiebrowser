@@ -1,0 +1,46 @@
+Prevent probing installed external applications via ExternalProtocolHandlerExists (adapted from Mullvad/Tor BB 40432).
+---
+diff --git a/uriloader/exthandler/nsExternalHelperAppService.cpp b/uriloader/exthandler/nsExternalHelperAppService.cpp
+--- a/uriloader/exthandler/nsExternalHelperAppService.cpp
++++ b/uriloader/exthandler/nsExternalHelperAppService.cpp
+@@ -925,8 +925,28 @@
+ //////////////////////////////////////////////////////////////////////////////////////////////////////
+ // begin external protocol service default implementation...
+ //////////////////////////////////////////////////////////////////////////////////////////////////////
++static const char kExternalProtocolPrefPrefix[] =
++    "network.protocol-handler.external.";
++static const char kExternalProtocolDefaultPref[] =
++    "network.protocol-handler.external-default";
++
+ NS_IMETHODIMP nsExternalHelperAppService::ExternalProtocolHandlerExists(
+     const char* aProtocolScheme, bool* aHandlerExists) {
++  // Deny probing if external protocol prefs disallow loading (tor-browser#40432).
++  nsAutoCString externalPref(kExternalProtocolPrefPrefix);
++  externalPref += aProtocolScheme;
++  bool allowLoad = false;
++  *aHandlerExists = false;
++  if (NS_FAILED(Preferences::GetBool(externalPref.get(), &allowLoad))) {
++    if (NS_FAILED(
++            Preferences::GetBool(kExternalProtocolDefaultPref, &allowLoad))) {
++      return NS_OK;
++    }
++  }
++  if (!allowLoad) {
++    return NS_OK;
++  }
++
+   nsCOMPtr<nsIHandlerInfo> handlerInfo;
+   nsresult rv = GetProtocolHandlerInfo(nsDependentCString(aProtocolScheme),
+                                        getter_AddRefs(handlerInfo));
+@@ -968,11 +988,6 @@
+ 
+   return NS_OK;
+ }
+-
+-static const char kExternalProtocolPrefPrefix[] =
+-    "network.protocol-handler.external.";
+-static const char kExternalProtocolDefaultPref[] =
+-    "network.protocol-handler.external-default";
+ 
+ // static
+ bool nsExternalHelperAppService::SchemeRequiresUserActivationToLaunch(
