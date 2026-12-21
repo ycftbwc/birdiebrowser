@@ -39,7 +39,7 @@ jobs:
 
       - name: Download BirdieBrowser, official Firefox reference, and geckodriver
         env:
-          GITHUB_TOKEN: ${ secrets.GITHUB_TOKEN }
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python3 - <<'PY'
           import hashlib, json, os, pathlib, subprocess, urllib.request
@@ -69,8 +69,8 @@ jobs:
               raise RuntimeError(f"No .tar.xz asset in {repo}@{tag}")
 
           repo = os.environ["GITHUB_REPOSITORY"]
-          dl_tag(repo, "${ inputs.v2_tag }", pathlib.Path("/tmp/bins/birdie-v2"))
-          v3 = "${ inputs.v3_tag }".strip()
+          dl_tag(repo, "${{ inputs.v2_tag }}", pathlib.Path("/tmp/bins/birdie-v2"))
+          v3 = "${{ inputs.v3_tag }}".strip()
           if v3:
               dl_tag(repo, v3, pathlib.Path("/tmp/bins/birdie-v3"))
 
@@ -111,7 +111,7 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x800x24" python3 scripts/run_benchmarks.py \
             --suite-dir /tmp/suite \
             --geckodriver /tmp/bins/geckodriver \
-            --runs "${ inputs.runs }" \
+            --runs "${{ inputs.runs }}" \
             ${TARGETS} \
             --out-json results/benchmarks.json \
             --out-md results/benchmarks.md

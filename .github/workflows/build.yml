@@ -115,6 +115,13 @@ jobs:
       - name: Run compile slice 1
         id: comp
         run: |
+          if [ -f build/obj/.compile_done ]; then
+            echo "Compile already finished in restored state; skipping slice 1 and upload."
+            echo "was_done=true" >> "$GITHUB_OUTPUT"
+            echo "done=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "was_done=false" >> "$GITHUB_OUTPUT"
           bash scripts/ci_compile.sh build/src build/obj build/mozconfig 16200
           if [ -f build/obj/.compile_done ]; then
             echo "done=true" >> "$GITHUB_OUTPUT"
@@ -122,6 +129,7 @@ jobs:
             echo "done=false" >> "$GITHUB_OUTPUT"
           fi
       - name: Upload updated build state
+        if: steps.comp.outputs.was_done != 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -310,18 +318,16 @@ jobs:
           rung = "${{ inputs.fallback_rung }}"
           tag = f"v{ver}-r{rev}" + ("" if isa == "x86-64-v2" else f"-{isa}")
 
-          def req(method, url, body=None, ctype="application/json", raw=False):
-              r = urllib.request.Request(
-                  url,
-                  data=body,
-                  method=method,
-                  headers={
-                      "Authorization": f"Bearer {token}",
-                      "Accept": "application/vnd.github+json",
-                      "Content-Type": ctype,
-                      "User-Agent": "birdiebrowser-release/1.0",
-                  },
-              )
+          def req(method, url, body=None, ctype="application/json", raw=False, content_length=None):
+              hdrs = {
+                  "Authorization": f"Bearer {token}",
+                  "Accept": "application/vnd.github+json",
+                  "Content-Type": ctype,
+                  "User-Agent": "birdiebrowser-release/1.0",
+              }
+              if content_length is not None:
+                  hdrs["Content-Length"] = str(content_length)
+              r = urllib.request.Request(url, data=body, method=method, headers=hdrs)
               try:
                   with urllib.request.urlopen(r, timeout=300) as resp:
                       b = resp.read()
@@ -350,7 +356,7 @@ jobs:
               if path.name in existing:
                   req("DELETE", existing[path.name])
               with open(path, "rb") as f:
-                  st2, res2 = req("POST", f"{upload_base}?name={path.name}", f, "application/octet-stream")
+                  st2, res2 = req("POST", f"{upload_base}?name={path.name}", f, "application/octet-stream", content_length=path.stat().st_size)
               assert st2 in (200, 201), f"Upload {path.name} failed: {st2} {res2}"
               print(f"Published {path.name} ({path.stat().st_size / 1048576:.1f} MiB)")
           PY
