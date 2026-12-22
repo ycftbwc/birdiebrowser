@@ -1,16 +1,16 @@
-Minimalist default navbar (back, forward, reload, urlbar, downloads) without sidebar/home/FxA/AI buttons.
+Minimalist default navbar (back, forward, urlbar) and remove AI buttons from horizontal and vertical tabs.
 ---
 diff --git a/browser/components/customizableui/CustomizableUI.sys.mjs b/browser/components/customizableui/CustomizableUI.sys.mjs
 --- a/browser/components/customizableui/CustomizableUI.sys.mjs
 +++ b/browser/components/customizableui/CustomizableUI.sys.mjs
-@@ -359,24 +359,12 @@
+@@ -359,24 +359,10 @@
      );
  
      let navbarPlacements = [
 -      lazy.sidebarRevampEnabled ? "sidebar-button" : null,
        "back-button",
        "forward-button",
-       "stop-reload-button",
+-      "stop-reload-button",
 -      Services.policies.isAllowed("removeHomeButtonByDefault")
 -        ? null
 -        : "home-button",
@@ -18,7 +18,7 @@ diff --git a/browser/components/customizableui/CustomizableUI.sys.mjs b/browser/
 -      "vertical-spacer",
        "urlbar-container",
 -      "spring",
-       "downloads-button",
+-      "downloads-button",
 -      AppConstants.MOZ_DEV_EDITION ? "developer-button" : null,
 -      lazy.ippEnabled ? "ipprotection-button" : null,
 -      "fxa-toolbar-menu-button",
@@ -29,7 +29,7 @@ diff --git a/browser/components/customizableui/CustomizableUI.sys.mjs b/browser/
  
      this.registerArea(
        CustomizableUI.AREA_NAVBAR,
-@@ -386,8 +374,6 @@
+@@ -386,8 +372,6 @@
          defaultPlacements: navbarPlacements,
          verticalTabsAdditionalPlacements: [
            "alltabs-button",
@@ -38,3 +38,12 @@ diff --git a/browser/components/customizableui/CustomizableUI.sys.mjs b/browser/
          ],
          defaultCollapsed: false,
        },
+@@ -415,8 +399,6 @@
+           "new-tab-button",
+           "spring",
+           "alltabs-button",
+-          "smartwindow-group-tabs-button",
+-          "ai-window-toggle",
+         ],
+         verticalTabsDefaultPlacements: [],
+         defaultCollapsed: null,

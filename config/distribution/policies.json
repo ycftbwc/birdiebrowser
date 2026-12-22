@@ -23,7 +23,8 @@
     "DontCheckDefaultBrowser": true,
     "ExtensionSettings": {
       "uBlock0@raymondhill.net": {
-        "private_browsing": true
+        "private_browsing": true,
+        "default_area": "menupanel"
       }
     },
     "FirefoxHome": {

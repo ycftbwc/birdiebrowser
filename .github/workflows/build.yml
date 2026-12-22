@@ -287,9 +287,18 @@ jobs:
           timeout 45 "$BIN" --headless -profile "$PROF" -screenshot /tmp/smoke.png "data:text/html,<h1>BirdieBrowser</h1>"
           test -s /tmp/smoke.png
           ls -lh /tmp/smoke.png
+          timeout 45 "$BIN" --headless -profile "$PROF" -screenshot /tmp/smoke-privacy.png "about:preferences#privacy" 2>/tmp/smoke-privacy.err
+          cat /tmp/smoke-privacy.err
+          if grep -q "Missing chrome or resource URL:" /tmp/smoke-privacy.err; then
+            echo "ERROR: missing chrome/resource URL detected when opening about:preferences#privacy" >&2
+            exit 1
+          fi
+          test -s /tmp/smoke-privacy.png
+          ls -lh /tmp/smoke-privacy.png
           ls -lh /tmp/smoke/birdiebrowser/distribution/extensions/uBlock0@raymondhill.net.xpi
+          ls -lh /tmp/smoke/birdiebrowser/distribution/extensions/firefox-oled@oled.firefox.xpi
           ls -lh /tmp/smoke/birdiebrowser/birdie.cfg /tmp/smoke/birdiebrowser/defaults/pref/local-settings.js /tmp/smoke/birdiebrowser/distribution/policies.json
-          rm -rf "$PROF" /tmp/smoke /tmp/smoke.png
+          rm -rf "$PROF" /tmp/smoke /tmp/smoke.png /tmp/smoke-privacy.png /tmp/smoke-privacy.err
       - name: Upload built tarball artifact
         uses: actions/upload-artifact@v4
         with:
@@ -305,7 +314,7 @@ jobs:
 
   release:
     needs: [prep, link]
-    if: success() && inputs.publish_release
+    if: always() && needs.prep.result == 'success' && needs.link.result == 'success' && (inputs.publish_release == true || inputs.publish_release == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -354,7 +363,7 @@ jobs:
                   json.dumps({
                       "tag_name": tag,
                       "name": f"BirdieBrowser {ver}-r{rev} ({isa})",
-                      "body": f"Performance-first soft fork of Firefox {ver} (`{isa}`, fallback rung `{rung}`). Includes bundled uBlock Origin 1.78.0.",
+                      "body": f"Performance-first soft fork of Firefox {ver} (`{isa}`, fallback rung `{rung}`). Includes bundled uBlock Origin 1.78.0 and OLED theme 3.0.",
                       "draft": False,
                       "prerelease": False,
                   }).encode(),

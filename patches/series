@@ -11,6 +11,7 @@
 01-debloat/11-remove-mozilla-permissions.patch
 01-debloat/12-disable-urlbar-interventions.patch
 01-debloat/13-disable-firefox-view.patch
+01-debloat/14-guard-missing-webspeech-ai-control.patch
 02-performance/01-thinlto-tuning-and-isa.patch
 03-hardening/01-limit-content-access.patch
 03-hardening/02-disable-extension-uninstall-url.patch

@@ -42,7 +42,7 @@
     "license": "MPL-2.0"
   },
   "01-debloat/08-disable-ip-protection.patch": {
-    "description": "Disable IP Protection component registration and build.",
+    "description": "Disable IP Protection component registration while keeping modules packaged for preferences static imports.",
     "origin": "Mullvad Browser / Tor Browser (BB 44528, adapted)",
     "version": "153.9.0esr-16.0-1-build2",
     "license": "MPL-2.0"
@@ -72,9 +72,15 @@
     "license": "MPL-2.0"
   },
   "01-debloat/13-disable-firefox-view.patch": {
-    "description": "Disable about:firefoxview and always hide Firefox View button and menu item.",
+    "description": "Disable about:firefoxview and always hide Firefox View button and menu item (keep OpenTabsController module packaged).",
     "origin": "Mullvad Browser / Tor Browser (BB 42037, adapted)",
     "version": "153.9.0esr-16.0-1-build2",
+    "license": "MPL-2.0"
+  },
+  "01-debloat/14-guard-missing-webspeech-ai-control.patch": {
+    "description": "Guard lazy SpeechRecognitionFeature import when built with --disable-webspeech so AI Controls UI never throws.",
+    "origin": "BirdieBrowser",
+    "version": "162.0.1",
     "license": "MPL-2.0"
   },
   "02-performance/01-thinlto-tuning-and-isa.patch": {
@@ -168,7 +174,7 @@
     "license": "MPL-2.0"
   },
   "04-usability-and-ui/07-minimalist-ui.patch": {
-    "description": "Minimalist default navbar (back, forward, reload, urlbar, downloads) and trimmed vertical tab placements.",
+    "description": "Minimalist default navbar (back, forward, urlbar) and remove AI buttons from horizontal and vertical tabs.",
     "origin": "BirdieBrowser (adapted from Mullvad BB 41736)",
     "version": "162.0.1",
     "license": "MPL-2.0"

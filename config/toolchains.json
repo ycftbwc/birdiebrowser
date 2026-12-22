@@ -60,6 +60,12 @@
     "url": "https://github.com/gorhill/uBlock/releases/download/1.78.0/uBlock0_1.78.0.firefox.signed.xpi",
     "sha256": "47351e2b1a14e7843153a2b8a7dc16d58b9152348abbf81562b631c818d06c2d"
   },
+  "firefox_oled": {
+    "version": "3.0",
+    "id": "firefox-oled@oled.firefox",
+    "url": "https://addons.mozilla.org/firefox/downloads/file/5178437/firefox_oled-3.0.xpi",
+    "sha256": "a082eb482f87087564ee56d8cd6fa520e57df09b409dbc0b65967396baf8551f"
+  },
   "geckodriver": {
     "version": "v0.37.1",
     "url": "https://github.com/mozilla/geckodriver/releases/download/v0.37.1/geckodriver-v0.37.1-linux64.tar.gz",

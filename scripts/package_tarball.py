@@ -21,18 +21,18 @@ def sha256_file(p: pathlib.Path) -> str:
     return h.hexdigest()
 
 
-def fetch_ublock(dest_xpi: pathlib.Path) -> None:
+def fetch_addon(key: str, label: str, dest_xpi: pathlib.Path) -> None:
     tc = json.loads((ROOT / "config/toolchains.json").read_text())
-    ubo = tc["ublock_origin"]
+    addon = tc[key]
     dest_xpi.parent.mkdir(parents=True, exist_ok=True)
-    print(f"Downloading uBlock Origin {ubo['version']} from {ubo['url']}")
-    req = urllib.request.Request(ubo["url"], headers={"User-Agent": "birdiebrowser-pkg/1.0"})
+    print(f"Downloading {label} {addon['version']} from {addon['url']}")
+    req = urllib.request.Request(addon["url"], headers={"User-Agent": "birdiebrowser-pkg/1.0"})
     with urllib.request.urlopen(req, timeout=120) as resp, open(dest_xpi, "wb") as out:
         shutil.copyfileobj(resp, out)
     got = sha256_file(dest_xpi)
-    if got != ubo["sha256"]:
-        raise RuntimeError(f"uBlock Origin SHA-256 mismatch: expected {ubo['sha256']}, got {got}")
-    print(f"Verified uBlock Origin SHA-256: {got} ({dest_xpi.stat().st_size} bytes)")
+    if got != addon["sha256"]:
+        raise RuntimeError(f"{label} SHA-256 mismatch: expected {addon['sha256']}, got {got}")
+    print(f"Verified {label} SHA-256: {got} ({dest_xpi.stat().st_size} bytes)")
 
 
 def main() -> int:
@@ -93,7 +93,8 @@ def main() -> int:
     dist_meta = app_dir / "distribution"
     dist_meta.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT / "config/distribution/policies.json", dist_meta / "policies.json")
-    fetch_ublock(dist_meta / "extensions/uBlock0@raymondhill.net.xpi")
+    fetch_addon("ublock_origin", "uBlock Origin", dist_meta / "extensions/uBlock0@raymondhill.net.xpi")
+    fetch_addon("firefox_oled", "OLED theme", dist_meta / "extensions/firefox-oled@oled.firefox.xpi")
 
     shutil.copy2(ROOT / "package/birdiebrowser.sh", app_dir / "birdiebrowser.sh")
     (app_dir / "birdiebrowser.sh").chmod(0o755)

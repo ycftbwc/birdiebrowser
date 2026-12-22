@@ -1,0 +1,38 @@
+Guard lazy SpeechRecognitionFeature import when built with --disable-webspeech so AI Controls UI never throws.
+---
+diff --git a/browser/components/preferences/OnDeviceModelManager.mjs b/browser/components/preferences/OnDeviceModelManager.mjs
+--- a/browser/components/preferences/OnDeviceModelManager.mjs
++++ b/browser/components/preferences/OnDeviceModelManager.mjs
+@@ -26,6 +26,19 @@
+     "chrome://global/content/translations/TranslationsFeature.sys.mjs",
+ });
+ 
++const DISABLED_SPEECH_FEATURE = Object.freeze({
++  isAllowed: false,
++  hasDistinctEnabledState: false,
++  isEnabled: false,
++  isBlocked: true,
++  canRunOnDevice: false,
++  aiControlState: "blocked",
++  isManagedByPolicy: false,
++  async makeAvailable() {},
++  async enable() {},
++  async block() {},
++});
++
+ /**
+  * Features that support on-device AI models.
+  */
+@@ -152,7 +165,11 @@
+       case OnDeviceModelFeatures.SmartWindow:
+         return lazy.AIWindow;
+       case OnDeviceModelFeatures.SpeechRecognition:
+-        return lazy.SpeechRecognitionFeature;
++        try {
++          return lazy.SpeechRecognitionFeature;
++        } catch {
++          return DISABLED_SPEECH_FEATURE;
++        }
+       case OnDeviceModelFeatures.GeneratedWidgets:
+         return lazy.GeneratedWidgetsFeature;
+       default:
