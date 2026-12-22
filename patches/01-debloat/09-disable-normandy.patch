@@ -25,5 +25,5 @@ diff --git a/toolkit/components/moz.build b/toolkit/components/moz.build
 +        DIRS += ["normandy"]
 +    DIRS += ["messaging-system"]
  
- # Disabled by BirdieBrowser (tor-browser#44528)
- # if CONFIG["MOZ_BUILD_APP"] != "comm/mail":
+ if CONFIG["MOZ_BUILD_APP"] != "comm/mail":
+     DIRS += ["ipprotection"]
