@@ -23,6 +23,10 @@ on:
         description: "Optional existing draft release tag (ci-state-<id>) to skip prep/compile"
         type: string
         default: ""
+      refresh_patches:
+        description: "Optional space-separated patch paths to reset from upstream and re-apply when resuming state"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -259,6 +263,35 @@ jobs:
             --tag "${{ needs.prep.outputs.state_tag }}" \
             --prefix state \
             --root build
+      - name: Refresh JS/UI patches on resumed state
+        if: inputs.resume_state_tag != '' && inputs.refresh_patches != ''
+        run: |
+          python3 - <<'PY'
+          import pathlib, subprocess, sys, urllib.request
+          sys.path.insert(0, "scripts")
+          import apply_patches
+
+          rev = pathlib.Path("FIREFOX_REVISION").read_text().strip()
+          src = pathlib.Path("build/src").resolve()
+          patches_root = pathlib.Path("patches").resolve()
+          for rel_patch in "${{ inputs.refresh_patches }}".split():
+              pp = patches_root / rel_patch
+              assert pp.is_file(), f"Missing patch: {pp}"
+              touched = apply_patches.extract_patched_files(pp)
+              for f_rel in sorted(touched):
+                  url = f"https://raw.githubusercontent.com/mozilla-firefox/firefox/{rev}/{f_rel}"
+                  print(f"Resetting {f_rel} from {rev[:12]} ...")
+                  data = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "birdiebrowser-ci/1.0"}), timeout=30).read()
+                  dest = src / f_rel
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  dest.write_bytes(data)
+              subprocess.run(
+                  ["patch", "-p1", "--batch", "--forward", "--fuzz=0", "-i", str(pp)],
+                  cwd=src,
+                  check=True,
+              )
+              print(f"Refreshed patch cleanly (fuzz=0): {rel_patch}")
+          PY
       - name: Isolated ThinLTO link + misc/libs/tools build
         run: |
           set -o pipefail
