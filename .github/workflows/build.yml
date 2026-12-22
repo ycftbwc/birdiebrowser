@@ -284,10 +284,12 @@ jobs:
           [ -x "$BIN" ] || BIN="/tmp/smoke/birdiebrowser/firefox"
           "$BIN" --version
           PROF="$(mktemp -d)"
-          timeout 30 "$BIN" --headless -profile "$PROF" -screenshot /tmp/smoke.png https://example.com || true
+          timeout 45 "$BIN" --headless -profile "$PROF" -screenshot /tmp/smoke.png "data:text/html,<h1>BirdieBrowser</h1>"
+          test -s /tmp/smoke.png
+          ls -lh /tmp/smoke.png
           ls -lh /tmp/smoke/birdiebrowser/distribution/extensions/uBlock0@raymondhill.net.xpi
-          ls -lh /tmp/smoke/birdiebrowser/birdie.cfg /tmp/smoke/birdiebrowser/distribution/policies.json
-          rm -rf "$PROF" /tmp/smoke
+          ls -lh /tmp/smoke/birdiebrowser/birdie.cfg /tmp/smoke/birdiebrowser/defaults/pref/local-settings.js /tmp/smoke/birdiebrowser/distribution/policies.json
+          rm -rf "$PROF" /tmp/smoke /tmp/smoke.png
       - name: Upload built tarball artifact
         uses: actions/upload-artifact@v4
         with:
